@@ -1010,6 +1010,182 @@ static UIColor *el_backdrop_color_from_rgb(float r, float g, float b) {
     return el_end_icon(k);
 }
 
+static void el_draw_liquid_glass(CGContextRef ctx,
+                                 CGRect rect,
+                                 CGFloat radius,
+                                 UIColor *baseTint,
+                                 CGFloat topHighlight,
+                                 CGFloat glassAlpha) {
+    if (!ctx || rect.size.width <= 0.0f || rect.size.height <= 0.0f) return;
+
+    CGFloat maxR = (rect.size.width < rect.size.height ? rect.size.width : rect.size.height) * 0.5f;
+    if (radius > maxR) radius = maxR;
+    if (radius < 0.0f) radius = 0.0f;
+
+    CGRect baseRect = CGRectInset(rect, 0.5f, 0.5f);
+    CGFloat hi = el_clampf(topHighlight, 0.0f, 1.0f);
+    CGFloat ga = el_clampf(glassAlpha, 0.0f, 1.0f);
+
+    /* 1. Fill base & vertical gloss gradient clipped to shape */
+    CGContextSaveGState(ctx);
+    el_add_rounded_rect_path(ctx, baseRect, radius);
+    CGContextClip(ctx);
+
+    if (baseTint) {
+        [baseTint setFill];
+        CGContextFillRect(ctx, rect);
+    }
+
+    CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+    if (cs) {
+        CGFloat comps[16] = {
+            1.0f, 1.0f, 1.0f, 0.35f * hi * ga,
+            1.0f, 1.0f, 1.0f, 0.10f * hi * ga,
+            1.0f, 1.0f, 1.0f, 0.15f * ga,
+            1.0f, 1.0f, 1.0f, 0.30f * ga
+        };
+        CGFloat locs[4] = { 0.0f, 0.499f, 0.500f, 1.0f };
+        CGGradientRef grad = CGGradientCreateWithColorComponents(cs, comps, locs, 4);
+        if (grad) {
+            CGContextDrawLinearGradient(ctx,
+                                        grad,
+                                        CGPointMake(CGRectGetMidX(rect), CGRectGetMinY(rect)),
+                                        CGPointMake(CGRectGetMidX(rect), CGRectGetMaxY(rect)),
+                                        0);
+            CGGradientRelease(grad);
+        }
+        CGColorSpaceRelease(cs);
+    }
+    CGContextRestoreGState(ctx);
+
+    /* 2. Top specular highlight line (1px, upper ~48% arc/edge) */
+    CGContextSaveGState(ctx);
+    CGRect topClip = CGRectMake(rect.origin.x, rect.origin.y, rect.size.width, rect.size.height * 0.48f);
+    CGContextClipToRect(ctx, topClip);
+    [[UIColor colorWithWhite:1.0f alpha:0.75f * hi * ga] setStroke];
+    CGContextSetLineWidth(ctx, 1.0f);
+    el_add_rounded_rect_path(ctx, baseRect, radius);
+    CGContextStrokePath(ctx);
+    CGContextRestoreGState(ctx);
+
+    /* 3. Bottom specular rim (1px, lower ~28% arc/edge) */
+    CGContextSaveGState(ctx);
+    CGFloat bottomH = rect.size.height * 0.28f;
+    CGRect btmClip = CGRectMake(rect.origin.x, CGRectGetMaxY(rect) - bottomH, rect.size.width, bottomH);
+    CGContextClipToRect(ctx, btmClip);
+    [[UIColor colorWithWhite:1.0f alpha:0.20f * ga] setStroke];
+    CGContextSetLineWidth(ctx, 1.0f);
+    el_add_rounded_rect_path(ctx, baseRect, radius);
+    CGContextStrokePath(ctx);
+    CGContextRestoreGState(ctx);
+
+    /* 4. Subtle full glass border stroke (1px, alpha: 0.25) */
+    [[UIColor colorWithWhite:1.0f alpha:0.25f * ga] setStroke];
+    CGContextSetLineWidth(ctx, 1.0f);
+    el_add_rounded_rect_path(ctx, baseRect, radius);
+    CGContextStrokePath(ctx);
+}
+
++ (UIImage *)liquidGlassPillWithHeight:(CGFloat)height topHighlight:(CGFloat)highlight alpha:(CGFloat)alpha {
+    if (height < 10.0f) height = 10.0f;
+    if (height > 200.0f) height = 200.0f;
+
+    CGFloat r = height * 0.5f;
+    NSInteger cap = (NSInteger)r;
+    CGFloat w = (CGFloat)(cap * 2 + 5);
+
+    int hPct = (int)(el_clampf(highlight, 0.0f, 1.0f) * 100.0f + 0.5f);
+    int aPct = (int)(el_clampf(alpha, 0.0f, 1.0f) * 100.0f + 0.5f);
+    NSString *k = [NSString stringWithFormat:@"lg_pill_%d_%d_%d", (int)(height + 0.5f), hPct, aPct];
+
+    CGContextRef ctx = NULL;
+    UIImage *c = el_begin_icon(k, CGSizeMake(w, height), &ctx);
+    if (c) return c;
+
+    UIColor *baseTint = [UIColor colorWithWhite:0.0f alpha:0.20f * el_clampf(alpha, 0.0f, 1.0f)];
+    el_draw_liquid_glass(ctx, CGRectMake(0.0f, 0.0f, w, height), r, baseTint, highlight, alpha);
+
+    UIImage *raw = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+
+    UIImage *img = [raw stretchableImageWithLeftCapWidth:cap + 2 topCapHeight:0];
+    return el_store_icon(k, img);
+}
+
++ (UIImage *)liquidGlassPanelWithWidth:(CGFloat)width height:(CGFloat)height cornerRadius:(CGFloat)radius {
+    if (height < 8.0f) height = 8.0f;
+    if (radius <= 0.0f) radius = 8.0f;
+
+    CGFloat w = width;
+    CGFloat h = height;
+    NSInteger capX = (NSInteger)radius;
+    NSInteger capY = (NSInteger)radius;
+
+    if (w <= 0.0f || w < (radius * 2.0f + 5.0f)) {
+        w = (radius + 2.0f) * 2.0f + 5.0f;
+        capX = (NSInteger)(radius + 2.0f);
+    }
+    if (capX * 2 >= (NSInteger)w) capX = (NSInteger)(w * 0.5f) - 1;
+    if (capY * 2 >= (NSInteger)h) capY = (NSInteger)(h * 0.5f) - 1;
+
+    NSString *k = [NSString stringWithFormat:@"lg_panel_%d_%d_%d", (int)(width + 0.5f), (int)(height + 0.5f), (int)(radius + 0.5f)];
+    CGContextRef ctx = NULL;
+    UIImage *c = el_begin_icon(k, CGSizeMake(w, h), &ctx);
+    if (c) return c;
+
+    UIColor *baseTint = [UIColor colorWithWhite:0.04f alpha:0.42f];
+    el_draw_liquid_glass(ctx, CGRectMake(0.0f, 0.0f, w, h), radius, baseTint, 1.0f, 1.0f);
+
+    UIImage *raw = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+
+    UIImage *img = (capX > 0 && capY > 0) ? [raw stretchableImageWithLeftCapWidth:capX topCapHeight:capY] : raw;
+    return el_store_icon(k, img);
+}
+
++ (UIImage *)liquidGlassBezelWithSize:(CGSize)size cornerRadius:(CGFloat)radius {
+    if (size.width < 16.0f) size.width = 192.0f;
+    if (size.height < 16.0f) size.height = 192.0f;
+    if (radius <= 0.0f) radius = 12.0f;
+
+    NSString *k = [NSString stringWithFormat:@"lg_bezel_%d_%d_%d", (int)(size.width + 0.5f), (int)(size.height + 0.5f), (int)(radius + 0.5f)];
+    CGContextRef ctx = NULL;
+    UIImage *c = el_begin_icon(k, size, &ctx);
+    if (c) return c;
+
+    CGRect rect = CGRectMake(0.0f, 0.0f, size.width, size.height);
+    UIColor *baseTint = [UIColor colorWithWhite:0.05f alpha:0.35f];
+    el_draw_liquid_glass(ctx, rect, radius, baseTint, 1.0f, 1.0f);
+
+    /* Inner recessed bevel / cradle rim */
+    CGFloat innerPad = 3.0f;
+    CGFloat innerR = (radius > innerPad) ? (radius - innerPad) : 0.0f;
+    CGRect innerRect = CGRectInset(rect, innerPad + 0.5f, innerPad + 0.5f);
+    [[UIColor colorWithWhite:1.0f alpha:0.18f] setStroke];
+    CGContextSetLineWidth(ctx, 1.0f);
+    el_add_rounded_rect_path(ctx, innerRect, innerR);
+    CGContextStrokePath(ctx);
+
+    return el_end_icon(k);
+}
+
++ (UIImage *)liquidGlassTransportBarWithSize:(CGSize)size cornerRadius:(CGFloat)radius {
+    if (size.width < 32.0f) size.width = 268.0f;
+    if (size.height < 16.0f) size.height = 64.0f;
+    if (radius <= 0.0f) radius = size.height * 0.5f;
+
+    NSString *k = [NSString stringWithFormat:@"lg_trans_%d_%d_%d", (int)(size.width + 0.5f), (int)(size.height + 0.5f), (int)(radius + 0.5f)];
+    CGContextRef ctx = NULL;
+    UIImage *c = el_begin_icon(k, size, &ctx);
+    if (c) return c;
+
+    CGRect rect = CGRectMake(0.0f, 0.0f, size.width, size.height);
+    UIColor *baseTint = [UIColor colorWithWhite:0.02f alpha:0.38f];
+    el_draw_liquid_glass(ctx, rect, radius, baseTint, 1.0f, 1.0f);
+
+    return el_end_icon(k);
+}
+
 + (UIImage *)verticalGradientImageWithHeight:(CGFloat)h
                                     topColor:(UIColor *)top
                                     midColor:(UIColor *)mid
@@ -1090,7 +1266,7 @@ static UIColor *el_backdrop_color_from_rgb(float r, float g, float b) {
     if ([g_icon_cache count] > 0) {
         NSMutableArray *evictKeys = [NSMutableArray array];
         for (NSString *k in g_icon_cache) {
-            if ([k hasPrefix:@"vgrad_"] || [k hasPrefix:@"rrect_"] || [k hasPrefix:@"artframe_"]) {
+            if ([k hasPrefix:@"vgrad_"] || [k hasPrefix:@"rrect_"] || [k hasPrefix:@"artframe_"] || [k hasPrefix:@"lg_"]) {
                 [evictKeys addObject:k];
             }
         }

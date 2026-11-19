@@ -4,7 +4,7 @@
 @interface ELWindow : UIWindow
 @end
 
-@interface ELAppDelegate : NSObject <UIApplicationDelegate, ELMiniPlayerBarDelegate> {
+@interface ELAppDelegate : NSObject <UIApplicationDelegate, ELMiniPlayerBarDelegate, UITabBarControllerDelegate> {
     ELWindow *_window;
     UITabBarController *_tabBarController;
     ELMiniPlayerBar *_miniPlayerBar;

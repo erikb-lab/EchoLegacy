@@ -82,17 +82,22 @@ static const CGFloat kDockProgressWidth = 272.0f;
     _clockFormatter = [[NSDateFormatter alloc] init];
     [_clockFormatter setDateFormat:@"h:mm a"];
 
-    /* Top row: live clock + Dim toggle + Exit */
-    _clockLabel = [self newLabelWithFrame:CGRectMake(16.0f, 10.0f, 152.0f, 36.0f)
-                                     font:[UIFont boldSystemFontOfSize:26.0f]
-                                    color:[UIColor whiteColor]
-                                    align:UITextAlignmentLeft];
+    /* Top row: live clock in clear liquid glass pill + Dim toggle + Exit */
+    UIImageView *clockGlassBg = [[[UIImageView alloc] initWithFrame:CGRectMake(12.0f, 9.0f, 150.0f, 36.0f)] autorelease];
+    clockGlassBg.image = [ELTheme liquidGlassPillWithHeight:36.0f topHighlight:0.9f alpha:0.75f];
+    clockGlassBg.contentMode = UIViewContentModeScaleToFill;
+    [self.view addSubview:clockGlassBg];
 
-    UIImage *btnPill = [ELTheme stretchablePillImageWithHeight:30.0f color:pillBg];
-    UIImage *btnPillHi = [ELTheme stretchablePillImageWithHeight:30.0f color:pillHi];
+    _clockLabel = [self newLabelWithFrame:CGRectMake(16.0f, 10.0f, 142.0f, 34.0f)
+                                     font:[UIFont boldSystemFontOfSize:24.0f]
+                                    color:[UIColor whiteColor]
+                                    align:UITextAlignmentCenter];
+
+    UIImage *btnPill = [ELTheme liquidGlassPillWithHeight:30.0f topHighlight:1.0f alpha:0.85f];
+    UIImage *btnPillHi = [ELTheme liquidGlassPillWithHeight:30.0f topHighlight:1.2f alpha:1.0f];
 
     _dimBtn = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
-    _dimBtn.frame = CGRectMake(174.0f, 13.0f, 70.0f, 30.0f);
+    _dimBtn.frame = CGRectMake(174.0f, 12.0f, 68.0f, 30.0f);
     [_dimBtn setBackgroundImage:btnPill forState:UIControlStateNormal];
     [_dimBtn setBackgroundImage:btnPillHi forState:UIControlStateHighlighted];
     [_dimBtn setTitle:@"Dim" forState:UIControlStateNormal];
@@ -102,7 +107,7 @@ static const CGFloat kDockProgressWidth = 272.0f;
     [self.view addSubview:_dimBtn];
 
     UIButton *exitBtn = [UIButton buttonWithType:UIButtonTypeCustom];
-    exitBtn.frame = CGRectMake(250.0f, 13.0f, 54.0f, 30.0f);
+    exitBtn.frame = CGRectMake(248.0f, 12.0f, 58.0f, 30.0f);
     [exitBtn setBackgroundImage:btnPill forState:UIControlStateNormal];
     [exitBtn setBackgroundImage:btnPillHi forState:UIControlStateHighlighted];
     [exitBtn setTitle:@"Exit" forState:UIControlStateNormal];
@@ -111,7 +116,13 @@ static const CGFloat kDockProgressWidth = 272.0f;
     [exitBtn addTarget:self action:@selector(onExitTapped) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:exitBtn];
 
-    /* Center: crisp album art, title, artist, thin progress bar */
+    /* Center: liquid glass framed album art */
+    UIImageView *artBezel = [[[UIImageView alloc] initWithFrame:CGRectMake(57.0f, 51.0f, 206.0f, 206.0f)] autorelease];
+    artBezel.image = [ELTheme liquidGlassBezelWithSize:CGSizeMake(206.0f, 206.0f) cornerRadius:14.0f];
+    artBezel.contentMode = UIViewContentModeScaleToFill;
+    artBezel.userInteractionEnabled = NO;
+    [self.view addSubview:artBezel];
+
     _artView = [[UIImageView alloc] initWithFrame:CGRectMake(64.0f, 58.0f, 192.0f, 192.0f)];
     _artView.contentMode = UIViewContentModeScaleAspectFill;
     _artView.clipsToBounds = YES;
@@ -153,26 +164,38 @@ static const CGFloat kDockProgressWidth = 272.0f;
     _durationLabel.text = @"0:00";
 
 #if EL_FEATURE_LYRICS
-    _lyricLabel = [self newLabelWithFrame:CGRectMake(20.0f, 333.0f, 280.0f, 36.0f)
+    UIImageView *lyricGlassBg = [[[UIImageView alloc] initWithFrame:CGRectMake(18.0f, 331.0f, 284.0f, 40.0f)] autorelease];
+    lyricGlassBg.image = [ELTheme liquidGlassPanelWithWidth:284.0f height:40.0f cornerRadius:10.0f];
+    lyricGlassBg.contentMode = UIViewContentModeScaleToFill;
+    lyricGlassBg.userInteractionEnabled = NO;
+    [self.view addSubview:lyricGlassBg];
+
+    _lyricLabel = [self newLabelWithFrame:CGRectMake(24.0f, 333.0f, 272.0f, 36.0f)
                                      font:[UIFont boldSystemFontOfSize:13.0f]
-                                    color:[UIColor colorWithWhite:1.0f alpha:0.86f]
+                                    color:[UIColor colorWithWhite:1.0f alpha:0.92f]
                                     align:UITextAlignmentCenter];
     _lyricLabel.numberOfLines = 2;
     _lyricLabel.lineBreakMode = UILineBreakModeTailTruncation;
     _activeLyricIndex = -1;
 #endif
 
-    /* Bottom: oversized transport controls */
+    /* Bottom: floating liquid glass transport pod */
+    UIImageView *transportGlassBg = [[[UIImageView alloc] initWithFrame:CGRectMake(25.0f, 373.0f, 270.0f, 76.0f)] autorelease];
+    transportGlassBg.image = [ELTheme liquidGlassTransportBarWithSize:CGSizeMake(270.0f, 76.0f) cornerRadius:38.0f];
+    transportGlassBg.contentMode = UIViewContentModeScaleToFill;
+    transportGlassBg.userInteractionEnabled = NO;
+    [self.view addSubview:transportGlassBg];
+
     _prevBtn = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
-    _prevBtn.frame = CGRectMake(34.0f, 384.0f, 68.0f, 58.0f);
-    [_prevBtn setImage:[ELTheme iconPrevSize:34.0f color:[UIColor whiteColor]] forState:UIControlStateNormal];
+    _prevBtn.frame = CGRectMake(36.0f, 384.0f, 64.0f, 54.0f);
+    [_prevBtn setImage:[ELTheme iconPrevSize:32.0f color:[UIColor whiteColor]] forState:UIControlStateNormal];
     [_prevBtn addTarget:self action:@selector(onPrev) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:_prevBtn];
 
     _playPauseBtn = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
-    _playPauseBtn.frame = CGRectMake(124.0f, 376.0f, 72.0f, 72.0f);
-    [_playPauseBtn setBackgroundImage:[ELTheme circlePillImageWithSize:72.0f color:pillBg] forState:UIControlStateNormal];
-    [_playPauseBtn setBackgroundImage:[ELTheme circlePillImageWithSize:72.0f color:pillHi] forState:UIControlStateHighlighted];
+    _playPauseBtn.frame = CGRectMake(127.0f, 379.0f, 66.0f, 66.0f);
+    [_playPauseBtn setBackgroundImage:[ELTheme liquidGlassPillWithHeight:66.0f topHighlight:1.1f alpha:0.85f] forState:UIControlStateNormal];
+    [_playPauseBtn setBackgroundImage:[ELTheme liquidGlassPillWithHeight:66.0f topHighlight:1.3f alpha:1.0f] forState:UIControlStateHighlighted];
     [_playPauseBtn addTarget:self action:@selector(onPlayPause) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:_playPauseBtn];
 
@@ -182,8 +205,8 @@ static const CGFloat kDockProgressWidth = 272.0f;
     [self.view addSubview:_spinner];
 
     _nextBtn = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
-    _nextBtn.frame = CGRectMake(218.0f, 384.0f, 68.0f, 58.0f);
-    [_nextBtn setImage:[ELTheme iconNextSize:34.0f color:[UIColor whiteColor]] forState:UIControlStateNormal];
+    _nextBtn.frame = CGRectMake(220.0f, 384.0f, 64.0f, 54.0f);
+    [_nextBtn setImage:[ELTheme iconNextSize:32.0f color:[UIColor whiteColor]] forState:UIControlStateNormal];
     [_nextBtn addTarget:self action:@selector(onNext) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:_nextBtn];
 

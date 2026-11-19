@@ -55,6 +55,12 @@
 + (UIImage *)stretchableCardImageWithColor:(UIColor *)color;
 + (UIImage *)roundedRectImageWithSize:(CGSize)size radius:(CGFloat)radius fillColor:(UIColor *)fillColor borderColor:(UIColor *)borderColor;
 + (UIImage *)artShadowFrameImageWithSize:(CGFloat)size radius:(CGFloat)radius;
+
+/* Classic Apple Frutiger Aero "Liquid Glass" / "Clear Glass" elements (pre-rendered for MBX Lite) */
++ (UIImage *)liquidGlassPillWithHeight:(CGFloat)height topHighlight:(CGFloat)highlight alpha:(CGFloat)alpha;
++ (UIImage *)liquidGlassPanelWithWidth:(CGFloat)width height:(CGFloat)height cornerRadius:(CGFloat)radius;
++ (UIImage *)liquidGlassBezelWithSize:(CGSize)size cornerRadius:(CGFloat)radius;
++ (UIImage *)liquidGlassTransportBarWithSize:(CGSize)size cornerRadius:(CGFloat)radius;
 + (UIImage *)verticalGradientImageWithHeight:(CGFloat)h
                                     topColor:(UIColor *)top
                                     midColor:(UIColor *)mid

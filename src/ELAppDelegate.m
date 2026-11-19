@@ -41,6 +41,20 @@
 
 @end
 
+@interface ELPlaceholderTabVC : UIViewController
+@property (nonatomic, assign) NSInteger tabIndexTag;
+@end
+
+@implementation ELPlaceholderTabVC
+@synthesize tabIndexTag;
+- (void)loadView {
+    UIView *v = [[UIView alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
+    v.backgroundColor = [ELTheme backgroundColor];
+    self.view = v;
+    [v release];
+}
+@end
+
 @interface ELAppDelegate ()
 - (NSArray *)buildTabViewControllers;
 - (void)setupMiniPlayerBar;
@@ -49,6 +63,7 @@
 - (void)clearToastTimer;
 - (void)showPrivacyShield;
 - (void)hidePrivacyShield;
+- (UIViewController *)instantiateRealViewControllerForTag:(NSInteger)tag;
 @end
 
 @implementation ELAppDelegate
@@ -61,23 +76,74 @@
     [tabs addObject:nav];
 }
 
+- (UIViewController *)instantiateRealViewControllerForTag:(NSInteger)tag {
+    switch (tag) {
+#if EL_FEATURE_SEARCH_TAB
+        case 1: return [[[ELSearchVC alloc] init] autorelease];
+#endif
+#if EL_FEATURE_LIBRARY_TAB
+        case 2: return [[[ELLibraryVC alloc] init] autorelease];
+#endif
+#if EL_FEATURE_DOWNLOADS
+        case 3: return [[[ELDownloadsVC alloc] init] autorelease];
+#endif
+        case 4: return [[[ELAccountVC alloc] init] autorelease];
+        default: return nil;
+    }
+}
+
 - (NSArray *)buildTabViewControllers {
     NSMutableArray *tabs = [NSMutableArray arrayWithCapacity:5];
 #if EL_FEATURE_HOME_TAB
+    /* Tab 0: Home is loaded eagerly on launch */
     [self appendTabWithController:[[[ELHomeVC alloc] init] autorelease] toArray:tabs];
 #endif
+
+    /* Tabs 1..4: Created as lightweight placeholders so cold boot does not load unused VCs */
 #if EL_FEATURE_SEARCH_TAB
-    [self appendTabWithController:[[[ELSearchVC alloc] init] autorelease] toArray:tabs];
+    ELPlaceholderTabVC *p1 = [[[ELPlaceholderTabVC alloc] init] autorelease];
+    p1.tabIndexTag = 1;
+    p1.title = @"Search";
+    p1.tabBarItem = [[[UITabBarItem alloc] initWithTitle:@"Search" image:[ELTheme tabIconSearch] tag:1] autorelease];
+    [self appendTabWithController:p1 toArray:tabs];
 #endif
 #if EL_FEATURE_LIBRARY_TAB
-    [self appendTabWithController:[[[ELLibraryVC alloc] init] autorelease] toArray:tabs];
+    ELPlaceholderTabVC *p2 = [[[ELPlaceholderTabVC alloc] init] autorelease];
+    p2.tabIndexTag = 2;
+    p2.title = @"Library";
+    p2.tabBarItem = [[[UITabBarItem alloc] initWithTitle:@"Library" image:[ELTheme tabIconLibrary] tag:2] autorelease];
+    [self appendTabWithController:p2 toArray:tabs];
 #endif
 #if EL_FEATURE_DOWNLOADS
-    [self appendTabWithController:[[[ELDownloadsVC alloc] init] autorelease] toArray:tabs];
+    ELPlaceholderTabVC *p3 = [[[ELPlaceholderTabVC alloc] init] autorelease];
+    p3.tabIndexTag = 3;
+    p3.title = @"Downloads";
+    p3.tabBarItem = [[[UITabBarItem alloc] initWithTitle:@"Downloads" image:[ELTheme tabIconDownloads] tag:3] autorelease];
+    [self appendTabWithController:p3 toArray:tabs];
 #endif
-    /* Account stays mounted so sign-in and diagnostics remain reachable even if other tabs are disabled. */
-    [self appendTabWithController:[[[ELAccountVC alloc] init] autorelease] toArray:tabs];
+    ELPlaceholderTabVC *p4 = [[[ELPlaceholderTabVC alloc] init] autorelease];
+    p4.tabIndexTag = 4;
+    p4.title = @"Account";
+    p4.tabBarItem = [[[UITabBarItem alloc] initWithTitle:@"Account" image:[ELTheme tabIconAccount] tag:4] autorelease];
+    [self appendTabWithController:p4 toArray:tabs];
+
     return tabs;
+}
+
+- (BOOL)tabBarController:(UITabBarController *)tabBarController shouldSelectViewController:(UIViewController *)viewController {
+    if ([viewController isKindOfClass:[UINavigationController class]]) {
+        UINavigationController *nav = (UINavigationController *)viewController;
+        UIViewController *root = [[nav viewControllers] count] > 0 ? [[nav viewControllers] objectAtIndex:0] : nil;
+        if ([root isKindOfClass:[ELPlaceholderTabVC class]]) {
+            ELPlaceholderTabVC *ph = (ELPlaceholderTabVC *)root;
+            UIViewController *realVC = [self instantiateRealViewControllerForTag:ph.tabIndexTag];
+            if (realVC) {
+                nav.viewControllers = [NSArray arrayWithObject:realVC];
+                nav.tabBarItem = realVC.tabBarItem;
+            }
+        }
+    }
+    return YES;
 }
 
 - (void)setupMiniPlayerBar {
@@ -144,6 +210,7 @@
     _window.backgroundColor = [ELTheme backgroundColor];
 
     _tabBarController = [[UITabBarController alloc] init];
+    _tabBarController.delegate = self;
     _tabBarController.viewControllers = [self buildTabViewControllers];
     _tabBarController.selectedIndex = 0;
     [_window addSubview:_tabBarController.view];

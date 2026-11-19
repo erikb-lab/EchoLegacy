@@ -348,16 +348,14 @@ static BOOL el_dl_on_http_chunk(const uint8_t *bytes, NSUInteger length, long lo
     for (id item in arr) {
         ELTrack *t = [ELTrack trackFromDictionary:item];
         if (t && el_is_valid_video_id(t.videoId)) {
-            NSString *audioPath = [self localAudioPathForVideoId:t.videoId];
-            if (audioPath && access([audioPath fileSystemRepresentation], R_OK) == 0) {
-                if (![_downloadedIds containsObject:t.videoId]) {
-                    [_tracks addObject:t];
-                    [_downloadedIds addObject:t.videoId];
-                }
+            if (![_downloadedIds containsObject:t.videoId]) {
+                [_tracks addObject:t];
+                [_downloadedIds addObject:t.videoId];
             }
         }
     }
     pthread_mutex_unlock(&_stateLock);
+}
 }
 
 - (void)saveIndex {
