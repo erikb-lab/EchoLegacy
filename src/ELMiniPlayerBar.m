@@ -39,9 +39,19 @@
     self.backgroundColor = bg;
     self.opaque = YES;
 
-    UIView *topLine = [[[UIView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, frame.size.width, 2.0f)] autorelease];
-    topLine.backgroundColor = [ELTheme separatorColor];
-    topLine.opaque = YES;
+    UIImageView *glassSheen = [[[UIImageView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, frame.size.width, frame.size.height)] autorelease];
+    glassSheen.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    glassSheen.image = [ELTheme verticalGradientImageWithHeight:frame.size.height
+                                                       topColor:[UIColor colorWithWhite:1.0f alpha:0.09f]
+                                                       midColor:[UIColor colorWithWhite:1.0f alpha:0.02f]
+                                                    midLocation:0.45f
+                                                    bottomColor:[UIColor colorWithWhite:0.0f alpha:0.14f]
+                                                         opaque:NO];
+    glassSheen.userInteractionEnabled = NO;
+    [self addSubview:glassSheen];
+
+    UIView *topLine = [[[UIView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, frame.size.width, 1.0f)] autorelease];
+    topLine.backgroundColor = [UIColor colorWithWhite:1.0f alpha:0.18f];
     [self addSubview:topLine];
 
     _progressFill = [[UIView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, 0.0f, 2.0f)];

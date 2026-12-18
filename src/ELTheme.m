@@ -1038,14 +1038,13 @@ static void el_draw_liquid_glass(CGContextRef ctx,
 
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
     if (cs) {
-        CGFloat comps[16] = {
-            1.0f, 1.0f, 1.0f, 0.35f * hi * ga,
-            1.0f, 1.0f, 1.0f, 0.10f * hi * ga,
-            1.0f, 1.0f, 1.0f, 0.15f * ga,
-            1.0f, 1.0f, 1.0f, 0.30f * ga
+        CGFloat comps[12] = {
+            1.0f, 1.0f, 1.0f, 0.18f * hi * ga,
+            1.0f, 1.0f, 1.0f, 0.05f * hi * ga,
+            1.0f, 1.0f, 1.0f, 0.01f * ga
         };
-        CGFloat locs[4] = { 0.0f, 0.499f, 0.500f, 1.0f };
-        CGGradientRef grad = CGGradientCreateWithColorComponents(cs, comps, locs, 4);
+        CGFloat locs[3] = { 0.0f, 0.40f, 1.0f };
+        CGGradientRef grad = CGGradientCreateWithColorComponents(cs, comps, locs, 3);
         if (grad) {
             CGContextDrawLinearGradient(ctx,
                                         grad,
@@ -1058,29 +1057,29 @@ static void el_draw_liquid_glass(CGContextRef ctx,
     }
     CGContextRestoreGState(ctx);
 
-    /* 2. Top specular highlight line (1px, upper ~48% arc/edge) */
+    /* 2. Soft top specular rim (1px, upper ~22% curve) */
     CGContextSaveGState(ctx);
-    CGRect topClip = CGRectMake(rect.origin.x, rect.origin.y, rect.size.width, rect.size.height * 0.48f);
+    CGRect topClip = CGRectMake(rect.origin.x, rect.origin.y, rect.size.width, rect.size.height * 0.22f);
     CGContextClipToRect(ctx, topClip);
-    [[UIColor colorWithWhite:1.0f alpha:0.75f * hi * ga] setStroke];
+    [[UIColor colorWithWhite:1.0f alpha:0.42f * hi * ga] setStroke];
     CGContextSetLineWidth(ctx, 1.0f);
     el_add_rounded_rect_path(ctx, baseRect, radius);
     CGContextStrokePath(ctx);
     CGContextRestoreGState(ctx);
 
-    /* 3. Bottom specular rim (1px, lower ~28% arc/edge) */
+    /* 3. Subtle bottom depth edge (1px, lower ~24%) */
     CGContextSaveGState(ctx);
-    CGFloat bottomH = rect.size.height * 0.28f;
+    CGFloat bottomH = rect.size.height * 0.24f;
     CGRect btmClip = CGRectMake(rect.origin.x, CGRectGetMaxY(rect) - bottomH, rect.size.width, bottomH);
     CGContextClipToRect(ctx, btmClip);
-    [[UIColor colorWithWhite:1.0f alpha:0.20f * ga] setStroke];
+    [[UIColor colorWithWhite:0.0f alpha:0.18f * ga] setStroke];
     CGContextSetLineWidth(ctx, 1.0f);
     el_add_rounded_rect_path(ctx, baseRect, radius);
     CGContextStrokePath(ctx);
     CGContextRestoreGState(ctx);
 
-    /* 4. Subtle full glass border stroke (1px, alpha: 0.25) */
-    [[UIColor colorWithWhite:1.0f alpha:0.25f * ga] setStroke];
+    /* 4. Hairline frosted glass border (1px, alpha: 0.16) */
+    [[UIColor colorWithWhite:1.0f alpha:0.16f * ga] setStroke];
     CGContextSetLineWidth(ctx, 1.0f);
     el_add_rounded_rect_path(ctx, baseRect, radius);
     CGContextStrokePath(ctx);
@@ -1154,17 +1153,8 @@ static void el_draw_liquid_glass(CGContextRef ctx,
     if (c) return c;
 
     CGRect rect = CGRectMake(0.0f, 0.0f, size.width, size.height);
-    UIColor *baseTint = [UIColor colorWithWhite:0.05f alpha:0.35f];
-    el_draw_liquid_glass(ctx, rect, radius, baseTint, 1.0f, 1.0f);
-
-    /* Inner recessed bevel / cradle rim */
-    CGFloat innerPad = 3.0f;
-    CGFloat innerR = (radius > innerPad) ? (radius - innerPad) : 0.0f;
-    CGRect innerRect = CGRectInset(rect, innerPad + 0.5f, innerPad + 0.5f);
-    [[UIColor colorWithWhite:1.0f alpha:0.18f] setStroke];
-    CGContextSetLineWidth(ctx, 1.0f);
-    el_add_rounded_rect_path(ctx, innerRect, innerR);
-    CGContextStrokePath(ctx);
+    UIColor *baseTint = [UIColor colorWithWhite:0.06f alpha:0.28f];
+    el_draw_liquid_glass(ctx, rect, radius, baseTint, 0.85f, 0.90f);
 
     return el_end_icon(k);
 }
