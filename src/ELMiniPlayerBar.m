@@ -10,9 +10,10 @@
 @synthesize delegate = _delegate;
 
 - (UILabel *)newLabelWithFrame:(CGRect)frame font:(UIFont *)font color:(UIColor *)color bg:(UIColor *)bg {
+    (void)bg;
     UILabel *lbl = [[UILabel alloc] initWithFrame:frame];
-    lbl.backgroundColor = bg;
-    lbl.opaque = YES;
+    lbl.backgroundColor = [UIColor clearColor];
+    lbl.opaque = NO;
     lbl.font = font;
     lbl.textColor = color;
     lbl.lineBreakMode = UILineBreakModeTailTruncation;
@@ -22,10 +23,11 @@
 }
 
 - (UIButton *)newIconButtonWithFrame:(CGRect)frame bg:(UIColor *)bg action:(SEL)action {
+    (void)bg;
     UIButton *btn = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
     btn.frame = frame;
-    btn.backgroundColor = bg;
-    btn.opaque = YES;
+    btn.backgroundColor = [UIColor clearColor];
+    btn.opaque = NO;
     [btn addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
     [self addSubview:btn];
     return btn;

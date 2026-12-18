@@ -80,16 +80,11 @@ static const CGFloat kDockProgressWidth = 272.0f;
     _clockFormatter = [[NSDateFormatter alloc] init];
     [_clockFormatter setDateFormat:@"h:mm a"];
 
-    /* Top row: live clock in clear liquid glass pill + Dim toggle + Exit */
-    UIImageView *clockGlassBg = [[[UIImageView alloc] initWithFrame:CGRectMake(12.0f, 9.0f, 150.0f, 36.0f)] autorelease];
-    clockGlassBg.image = [ELTheme liquidGlassPillWithHeight:36.0f topHighlight:0.9f alpha:0.75f];
-    clockGlassBg.contentMode = UIViewContentModeScaleToFill;
-    [self.view addSubview:clockGlassBg];
-
-    _clockLabel = [self newLabelWithFrame:CGRectMake(16.0f, 10.0f, 142.0f, 34.0f)
+    /* Top row: clean live clock + subtle liquid glass Dim/Exit pills */
+    _clockLabel = [self newLabelWithFrame:CGRectMake(18.0f, 10.0f, 146.0f, 34.0f)
                                      font:[UIFont boldSystemFontOfSize:24.0f]
                                     color:[UIColor whiteColor]
-                                    align:UITextAlignmentCenter];
+                                    align:UITextAlignmentLeft];
 
     UIImage *btnPill = [ELTheme liquidGlassPillWithHeight:30.0f topHighlight:1.0f alpha:0.85f];
     UIImage *btnPillHi = [ELTheme liquidGlassPillWithHeight:30.0f topHighlight:1.2f alpha:1.0f];
@@ -114,13 +109,7 @@ static const CGFloat kDockProgressWidth = 272.0f;
     [exitBtn addTarget:self action:@selector(onExitTapped) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:exitBtn];
 
-    /* Center: liquid glass framed album art */
-    UIImageView *artBezel = [[[UIImageView alloc] initWithFrame:CGRectMake(57.0f, 51.0f, 206.0f, 206.0f)] autorelease];
-    artBezel.image = [ELTheme liquidGlassBezelWithSize:CGSizeMake(206.0f, 206.0f) cornerRadius:14.0f];
-    artBezel.contentMode = UIViewContentModeScaleToFill;
-    artBezel.userInteractionEnabled = NO;
-    [self.view addSubview:artBezel];
-
+    /* Center: clean floating album art */
     _artView = [[UIImageView alloc] initWithFrame:CGRectMake(64.0f, 58.0f, 192.0f, 192.0f)];
     _artView.contentMode = UIViewContentModeScaleAspectFill;
     _artView.clipsToBounds = YES;
@@ -162,15 +151,9 @@ static const CGFloat kDockProgressWidth = 272.0f;
     _durationLabel.text = @"0:00";
 
 #if EL_FEATURE_LYRICS
-    UIImageView *lyricGlassBg = [[[UIImageView alloc] initWithFrame:CGRectMake(18.0f, 331.0f, 284.0f, 40.0f)] autorelease];
-    lyricGlassBg.image = [ELTheme liquidGlassPanelWithWidth:284.0f height:40.0f cornerRadius:10.0f];
-    lyricGlassBg.contentMode = UIViewContentModeScaleToFill;
-    lyricGlassBg.userInteractionEnabled = NO;
-    [self.view addSubview:lyricGlassBg];
-
     _lyricLabel = [self newLabelWithFrame:CGRectMake(24.0f, 333.0f, 272.0f, 36.0f)
                                      font:[UIFont boldSystemFontOfSize:13.0f]
-                                    color:[UIColor colorWithWhite:1.0f alpha:0.92f]
+                                    color:[UIColor colorWithWhite:1.0f alpha:0.90f]
                                     align:UITextAlignmentCenter];
     _lyricLabel.numberOfLines = 2;
     _lyricLabel.lineBreakMode = UILineBreakModeTailTruncation;
