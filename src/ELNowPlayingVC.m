@@ -12,6 +12,7 @@
 #endif
 #if EL_FEATURE_LYRICS
 #import "ELLyricsClient.h"
+#import "ELLyricLineView.h"
 #endif
 #if EL_FEATURE_MUSIC_DNA
 #import "ELMusicDNAVC.h"
@@ -38,6 +39,10 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
 #if EL_FEATURE_LYRICS
 - (void)loadLyricsForCurrentTrack;
 - (void)updateActiveLyricForTime:(double)curTime;
+- (void)startLyricsTimer;
+- (void)stopLyricsTimer;
+- (void)tickLyricWords;
+- (NSInteger)litWordsForRow:(NSInteger)row;
 #endif
 @end
 
@@ -118,6 +123,9 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
 #if EL_FEATURE_MARQUEE
     _isViewVisible = YES;
 #endif
+#if EL_FEATURE_LYRICS
+    if (_showingLyrics) [self startLyricsTimer];
+#endif
     _lastDisplayedElapsedSec = -1;
     _lastDisplayedDurationSec = -1;
     [self refreshProgress];
@@ -133,6 +141,9 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
 #endif
 #if EL_FEATURE_SHAKE_SHUFFLE
     [self resignFirstResponder];
+#endif
+#if EL_FEATURE_LYRICS
+    [self stopLyricsTimer];
 #endif
     [super viewWillDisappear:animated];
 }
@@ -162,6 +173,26 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
                                                        bottomColor:botCol
                                                             opaque:YES];
 
+    UIImageView *topFade = (UIImageView *)[self.view viewWithTag:7201];
+    if (topFade) {
+        UIColor *tc = [ELTheme darkerShadeOfColor:dominant factor:0.73f];
+        topFade.image = [ELTheme verticalGradientImageWithHeight:44.0f
+                                                        topColor:tc
+                                                        midColor:[ELTheme colorWithColor:tc alpha:0.55f]
+                                                     midLocation:0.4f
+                                                     bottomColor:[ELTheme colorWithColor:tc alpha:0.0f]
+                                                          opaque:NO];
+    }
+    UIImageView *botFade = (UIImageView *)[self.view viewWithTag:7202];
+    if (botFade) {
+        UIColor *bc = [ELTheme darkerShadeOfColor:dominant factor:0.468f];
+        botFade.image = [ELTheme verticalGradientImageWithHeight:64.0f
+                                                        topColor:[ELTheme colorWithColor:bc alpha:0.0f]
+                                                        midColor:[ELTheme colorWithColor:bc alpha:0.7f]
+                                                     midLocation:0.55f
+                                                     bottomColor:bc
+                                                          opaque:NO];
+    }
     UIImageView *artFade = (UIImageView *)[self.view viewWithTag:7001];
     if (artFade) {
         UIColor *seam = [ELTheme darkerShadeOfColor:dominant factor:0.468f];
@@ -262,8 +293,8 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
 
 #if EL_FEATURE_LYRICS
     /* Dark-translucent synced lyrics overlay aligned over the album art area */
-    _lyricsContainer = [[UIView alloc] initWithFrame:CGRectMake(16.0f, 46.0f, 288.0f, 216.0f)];
-    _lyricsContainer.backgroundColor = [UIColor colorWithWhite:0.0f alpha:0.72f];
+    _lyricsContainer = [[UIView alloc] initWithFrame:CGRectMake(0.0f, 46.0f, 320.0f, 230.0f)];
+    _lyricsContainer.backgroundColor = [UIColor clearColor];
     _lyricsContainer.hidden = YES;
     [self.view addSubview:_lyricsContainer];
 
@@ -271,13 +302,22 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
     _lyricsTable.backgroundColor = [UIColor clearColor];
     _lyricsTable.separatorStyle = UITableViewCellSeparatorStyleNone;
     _lyricsTable.showsVerticalScrollIndicator = NO;
-    _lyricsTable.rowHeight = 38.0f;
-    _lyricsTable.contentInset = UIEdgeInsetsMake(64.0f, 0.0f, 64.0f, 0.0f);
+    _lyricsTable.rowHeight = 50.0f;
+    _lyricsTable.contentInset = UIEdgeInsetsMake(90.0f, 0.0f, 90.0f, 0.0f);
     _lyricsTable.dataSource = self;
     _lyricsTable.delegate = self;
     [_lyricsContainer addSubview:_lyricsTable];
 
-    _lyricsStatusLabel = [self newClearLabelWithFrame:CGRectMake(16.0f, 76.0f, 256.0f, 60.0f)
+    UIImageView *topFade = [[[UIImageView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, 320.0f, 44.0f)] autorelease];
+    topFade.tag = 7201;
+    topFade.userInteractionEnabled = NO;
+    [_lyricsContainer addSubview:topFade];
+    UIImageView *botFade = [[[UIImageView alloc] initWithFrame:CGRectMake(0.0f, 166.0f, 320.0f, 64.0f)] autorelease];
+    botFade.tag = 7202;
+    botFade.userInteractionEnabled = NO;
+    [_lyricsContainer addSubview:botFade];
+
+    _lyricsStatusLabel = [self newClearLabelWithFrame:CGRectMake(16.0f, 85.0f, 288.0f, 60.0f)
                                                  font:[UIFont systemFontOfSize:14.0f]
                                                 color:secondaryWhite
                                                 align:UITextAlignmentCenter
@@ -589,6 +629,8 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
 - (void)dealloc {
     [self releaseViewOutlets];
 #if EL_FEATURE_LYRICS
+    [self stopLyricsTimer];
+    [_lyricHeights release];
     [_lyricLines release];
     [_lyricsVideoId release];
 #endif
@@ -1193,8 +1235,13 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
 - (void)onLyricsTapped {
     _showingLyrics = !_showingLyrics;
     _lyricsContainer.hidden = !_showingLyrics;
+    _artView.hidden = _showingLyrics;
+    [self.view viewWithTag:7001].hidden = _showingLyrics;
     [self updateLyricsButtonVisual];
-    if (_showingLyrics) {
+    if (!_showingLyrics) {
+        [self stopLyricsTimer];
+    } else {
+        [self startLyricsTimer];
         ELTrack *track = [[ELAudioEngine sharedEngine] currentTrack];
         if (track && (!_lyricsVideoId || ![_lyricsVideoId isEqualToString:track.videoId])) {
             [self loadLyricsForCurrentTrack];
@@ -1255,6 +1302,7 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
     [_lyricLines release];
     if (lines && [lines count] > 0) {
         _lyricLines = [lines retain];
+        [_lyricHeights release]; _lyricHeights = nil;
         _lyricsStatusLabel.hidden = YES;
         _activeLyricIndex = -1;
     _lastDisplayedElapsedSec = -1;
@@ -1269,33 +1317,54 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
     }
 }
 
+- (NSInteger)litWordsForRow:(NSInteger)row {
+    if (row < 0 || row >= (NSInteger)[_lyricLines count]) return 0;
+    ELLyricLine *line = [_lyricLines objectAtIndex:(NSUInteger)row];
+    double cur = [[ELAudioEngine sharedEngine] currentTime];
+    double t0 = line.timeSeconds;
+    double t1 = t0 + 5.0;
+    if (row + 1 < (NSInteger)[_lyricLines count]) {
+        ELLyricLine *next = [_lyricLines objectAtIndex:(NSUInteger)(row + 1)];
+        if (next.timeSeconds > t0) t1 = next.timeSeconds;
+    }
+    return [ELLyricLineView litWordsForWords:[ELLyricLineView wordsInText:line.text] elapsed:(cur - t0) duration:(t1 - t0)];
+}
+
 - (void)styleLyricCell:(UITableViewCell *)cell forRow:(NSInteger)row line:(ELLyricLine *)line {
     if (!cell || !line) return;
-    static UIFont *sRegularFont = nil;
-    static UIFont *sActiveFont = nil;
-    static UIColor *sUnsyncedColor = nil;
-    static UIColor *sSungColor = nil;
-    static UIColor *sUpcomingColor = nil;
-    if (!sRegularFont) {
-        sRegularFont = [[UIFont systemFontOfSize:14.0f] retain];
-        sActiveFont = [[UIFont boldSystemFontOfSize:16.0f] retain];
-        sUnsyncedColor = [[UIColor colorWithWhite:1.0f alpha:0.86f] retain];
-        sSungColor = [[UIColor colorWithWhite:1.0f alpha:0.34f] retain];
-        sUpcomingColor = [[UIColor colorWithWhite:1.0f alpha:0.58f] retain];
-    }
+    ELLyricLineView *lv = (ELLyricLineView *)[cell.contentView viewWithTag:801];
+    if (!lv) return;
     if (line.timeSeconds < 0.0) {
-        cell.textLabel.font = sRegularFont;
-        cell.textLabel.textColor = sUnsyncedColor;
+        [lv setStaticBright:YES];
     } else if (row == _activeLyricIndex) {
-        cell.textLabel.font = sActiveFont;
-        cell.textLabel.textColor = [UIColor whiteColor];
-    } else if (_activeLyricIndex >= 0 && row < _activeLyricIndex) {
-        cell.textLabel.font = sRegularFont;
-        cell.textLabel.textColor = sSungColor;
+        [lv setLitWords:[self litWordsForRow:row]];
     } else {
-        cell.textLabel.font = sRegularFont;
-        cell.textLabel.textColor = sUpcomingColor;
+        [lv setLitWords:0];
     }
+}
+
+/* Called ~8x/second while the lyrics panel is open: lights up words of the active line as they are sung. */
+- (void)tickLyricWords {
+    if (!_showingLyrics || _activeLyricIndex < 0 || _activeLyricIndex >= (NSInteger)[_lyricLines count]) return;
+    UITableViewCell *cell = [_lyricsTable cellForRowAtIndexPath:[NSIndexPath indexPathForRow:_activeLyricIndex inSection:0]];
+    if (!cell) return;
+    ELLyricLineView *lv = (ELLyricLineView *)[cell.contentView viewWithTag:801];
+    [lv setLitWords:[self litWordsForRow:_activeLyricIndex]];
+}
+
+- (void)startLyricsTimer {
+    if (_lyricsTimer) return;
+    _lyricsTimer = [[NSTimer scheduledTimerWithTimeInterval:0.12
+                                                     target:self
+                                                   selector:@selector(tickLyricWords)
+                                                   userInfo:nil
+                                                    repeats:YES] retain];
+}
+
+- (void)stopLyricsTimer {
+    [_lyricsTimer invalidate];
+    [_lyricsTimer release];
+    _lyricsTimer = nil;
 }
 
 - (void)setActiveLyricIndex:(NSInteger)newIndex scroll:(BOOL)shouldScroll {
@@ -1360,15 +1429,31 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
         cell = [[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:lid] autorelease];
         cell.backgroundColor = [UIColor clearColor];
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
-        cell.textLabel.backgroundColor = [UIColor clearColor];
-        cell.textLabel.textAlignment = UITextAlignmentCenter;
-        cell.textLabel.numberOfLines = 2;
-        cell.textLabel.lineBreakMode = UILineBreakModeWordWrap;
+        ELLyricLineView *lv = [[[ELLyricLineView alloc] initWithFrame:CGRectMake(32.0f, 8.0f, 256.0f, 25.0f)] autorelease];
+        lv.tag = 801;
+        [cell.contentView addSubview:lv];
     }
     ELLyricLine *line = [_lyricLines objectAtIndex:indexPath.row];
-    cell.textLabel.text = line.text;
+    ELLyricLineView *lv = (ELLyricLineView *)[cell.contentView viewWithTag:801];
+    [lv setText:line.text width:256.0f];
+    CGRect lf = lv.frame;
+    lf.origin = CGPointMake(32.0f, 8.0f);
+    lv.frame = lf;
     [self styleLyricCell:cell forRow:(NSInteger)indexPath.row line:line];
     return cell;
+}
+
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
+    (void)tableView;
+    if (!_lyricLines || indexPath.row >= [_lyricLines count]) return 50.0f;
+    if (!_lyricHeights || [_lyricHeights count] != [_lyricLines count]) {
+        [_lyricHeights release];
+        _lyricHeights = [[NSMutableArray alloc] initWithCapacity:[_lyricLines count]];
+        for (ELLyricLine *l in _lyricLines) {
+            [_lyricHeights addObject:[NSNumber numberWithFloat:(float)([ELLyricLineView heightForText:l.text width:256.0f] + 16.0f)]];
+        }
+    }
+    return (CGFloat)[[_lyricHeights objectAtIndex:indexPath.row] floatValue];
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {

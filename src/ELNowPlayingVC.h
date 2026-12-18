@@ -27,6 +27,8 @@
     UIView *_lyricsContainer;
     UITableView *_lyricsTable;
     UILabel *_lyricsStatusLabel;
+    NSTimer *_lyricsTimer;
+    NSMutableArray *_lyricHeights;
 #endif
 #if EL_FEATURE_MARQUEE
     UIView *_titleMarqueeContainer;
