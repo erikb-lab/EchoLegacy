@@ -356,7 +356,6 @@ static BOOL el_dl_on_http_chunk(const uint8_t *bytes, NSUInteger length, long lo
     }
     pthread_mutex_unlock(&_stateLock);
 }
-}
 
 - (void)saveIndex {
     NSMutableArray *arr = [NSMutableArray array];
