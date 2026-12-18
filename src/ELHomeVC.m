@@ -50,7 +50,7 @@
 
 - (void)updateMoodChips {
     UIImage *selBg = [ELTheme stretchablePillImageWithHeight:30.0f color:[ELTheme accentColor]];
-    UIImage *unselBg = [ELTheme stretchablePillImageWithHeight:30.0f color:[ELTheme surfaceColor]];
+    UIImage *unselBg = [ELTheme stretchablePillImageWithHeight:30.0f color:[ELTheme surfaceHighlightColor]];
     for (NSUInteger i = 0; i < [_moodButtons count]; i++) {
         UIButton *btn = [_moodButtons objectAtIndex:i];
         BOOL active = ((NSInteger)i == _selectedMoodIndex);

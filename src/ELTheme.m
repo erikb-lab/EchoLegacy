@@ -298,27 +298,27 @@ static UIColor *el_backdrop_color_from_rgb(float r, float g, float b) {
 
 + (UIColor *)backgroundColor {
     static UIColor *c = nil;
-    return el_static_color(&c, 0.051f, 0.051f, 0.071f, 1.0f);
+    return el_static_color(&c, 0.055f, 0.047f, 0.063f, 1.0f);
 }
 
 + (UIColor *)surfaceColor {
     static UIColor *c = nil;
-    return el_static_color(&c, 0.106f, 0.106f, 0.145f, 1.0f);
+    return el_static_color(&c, 0.125f, 0.105f, 0.130f, 1.0f);
 }
 
 + (UIColor *)surfaceHighlightColor {
     static UIColor *c = nil;
-    return el_static_color(&c, 0.165f, 0.165f, 0.220f, 1.0f);
+    return el_static_color(&c, 0.200f, 0.160f, 0.185f, 1.0f);
 }
 
 + (UIColor *)separatorColor {
     static UIColor *c = nil;
-    return el_static_color(&c, 0.155f, 0.155f, 0.205f, 1.0f);
+    return el_static_color(&c, 0.175f, 0.150f, 0.175f, 1.0f);
 }
 
 + (UIColor *)accentColor {
     static UIColor *c = nil;
-    return el_static_color(&c, 0.980f, 0.176f, 0.282f, 1.0f);
+    return el_static_color(&c, 0.961f, 0.243f, 0.376f, 1.0f);
 }
 
 + (UIColor *)textPrimaryColor {
@@ -328,7 +328,7 @@ static UIColor *el_backdrop_color_from_rgb(float r, float g, float b) {
 
 + (UIColor *)textSecondaryColor {
     static UIColor *c = nil;
-    return el_static_color(&c, 0.590f, 0.590f, 0.670f, 1.0f);
+    return el_static_color(&c, 0.640f, 0.600f, 0.650f, 1.0f);
 }
 
 + (UIColor *)successColor {
@@ -897,22 +897,22 @@ static UIColor *el_backdrop_color_from_rgb(float r, float g, float b) {
 }
 
 + (UIImage *)stretchableCardImageWithColor:(UIColor *)color {
-    NSString *k = el_icon_key(@"scard_bg", 10.0f, color);
+    NSString *k = el_icon_key(@"scard_bg", 17.0f, color);
     UIImage *cached = el_cached_icon(k);
     if (cached) return cached;
 
-    const size_t dim = 24;
+    const size_t dim = 36;
     CGContextRef ctx = el_create_bitmap_context(dim, dim, YES);
     if (!ctx) return nil;
     CGRect bounds = CGRectMake(0.0f, 0.0f, (CGFloat)dim, (CGFloat)dim);
     CGContextSetFillColorWithColor(ctx, [[self backgroundColor] CGColor]);
     CGContextFillRect(ctx, bounds);
     CGContextSetFillColorWithColor(ctx, [color CGColor]);
-    el_add_rounded_rect_path(ctx, bounds, 10.0f);
+    el_add_rounded_rect_path(ctx, bounds, 17.0f);
     CGContextFillPath(ctx);
 
     UIImage *raw = el_finish_bitmap_context(ctx);
-    UIImage *img = raw ? [raw stretchableImageWithLeftCapWidth:11 topCapHeight:11] : nil;
+    UIImage *img = raw ? [raw stretchableImageWithLeftCapWidth:17 topCapHeight:17] : nil;
     return el_store_icon(k, img);
 }
 

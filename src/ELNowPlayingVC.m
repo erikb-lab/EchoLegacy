@@ -361,9 +361,9 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
     [self.view addSubview:_prevBtn];
 
     _playPauseBtn = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
-    _playPauseBtn.frame = CGRectMake(132.0f, 368.0f, 56.0f, 56.0f);
-    [_playPauseBtn setBackgroundImage:[ELTheme circlePillImageWithSize:56.0f color:[UIColor whiteColor]] forState:UIControlStateNormal];
-    [_playPauseBtn setBackgroundImage:[ELTheme circlePillImageWithSize:56.0f color:[UIColor colorWithWhite:0.84f alpha:1.0f]] forState:UIControlStateHighlighted];
+    _playPauseBtn.frame = CGRectMake(124.0f, 368.0f, 72.0f, 56.0f);
+    [_playPauseBtn setBackgroundImage:[ELTheme roundedRectImageWithSize:CGSizeMake(72.0f, 56.0f) radius:22.0f fillColor:[ELTheme accentColor] borderColor:nil] forState:UIControlStateNormal];
+    [_playPauseBtn setBackgroundImage:[ELTheme roundedRectImageWithSize:CGSizeMake(72.0f, 56.0f) radius:22.0f fillColor:[ELTheme darkerShadeOfColor:[ELTheme accentColor] factor:0.78f] borderColor:nil] forState:UIControlStateHighlighted];
     [_playPauseBtn addTarget:self action:@selector(onPlayPause) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:_playPauseBtn];
 
@@ -1008,7 +1008,7 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
         NSInteger iconState = (eng.state == ELPlayerStatePlaying) ? 1 : 0;
         if (_lastPlayIconState != iconState) {
             _lastPlayIconState = iconState;
-            UIColor *darkIcon = [UIColor colorWithWhite:0.08f alpha:1.0f];
+            UIColor *darkIcon = [UIColor whiteColor];
             UIImage *icon = (iconState == 1)
                 ? [ELTheme iconPauseSize:28.0f color:darkIcon]
                 : [ELTheme iconPlaySize:28.0f color:darkIcon];

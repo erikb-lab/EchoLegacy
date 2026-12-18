@@ -22,7 +22,7 @@ static void el_track_cell_init_statics(void) {
     sSubtitleFont = [[UIFont systemFontOfSize:12.0f] retain];
     sCardNorm = [[ELTheme stretchableCardImageWithColor:[ELTheme surfaceColor]] retain];
     sCardHi = [[ELTheme stretchableCardImageWithColor:[ELTheme surfaceHighlightColor]] retain];
-    sPlaceholder46 = [[ELTheme roundedPlaceholderArtSize:46.0f radius:6.0f] retain];
+    sPlaceholder46 = [[ELTheme roundedPlaceholderArtSize:46.0f radius:12.0f] retain];
 #if EL_FEATURE_DOWNLOADS
     sDownloadFont = [[UIFont boldSystemFontOfSize:10.0f] retain];
     sIconCheck = [[ELTheme iconCheckSize:20.0f color:[ELTheme successColor]] retain];
@@ -264,10 +264,10 @@ static void el_track_cell_init_statics(void) {
 
     UIImage *hit = nil;
     if ([cacheKey length] > 0) {
-        hit = [ELTheme cachedRoundedThumbnailForSize:46.0f radius:6.0f cacheKey:cacheKey];
+        hit = [ELTheme cachedRoundedThumbnailForSize:46.0f radius:12.0f cacheKey:cacheKey];
     }
     if (!hit && [localKey length] > 0 && ![localKey isEqualToString:cacheKey]) {
-        hit = [ELTheme cachedRoundedThumbnailForSize:46.0f radius:6.0f cacheKey:localKey];
+        hit = [ELTheme cachedRoundedThumbnailForSize:46.0f radius:12.0f cacheKey:localKey];
     }
 
     if (hit) {
@@ -279,7 +279,7 @@ static void el_track_cell_init_statics(void) {
     [[ELImageCache sharedCache] loadRoundedThumbnailForURL:url
                                                    videoId:track.videoId
                                                       size:46.0f
-                                                    radius:6.0f
+                                                    radius:12.0f
                                                     target:self
                                                     action:@selector(onArtLoaded:)];
 }

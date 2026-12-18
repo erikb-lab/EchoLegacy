@@ -549,17 +549,17 @@
         cell.textLabel.text = pl.title;
         cell.detailTextLabel.text = ([pl.subtitle length] > 0) ? pl.subtitle : @"YouTube Music Playlist";
         UIImage *hit = ([pl.thumbURL length] > 0)
-            ? [ELTheme cachedRoundedThumbnailForSize:46.0f radius:6.0f matteColor:bg cacheKey:pl.thumbURL]
+            ? [ELTheme cachedRoundedThumbnailForSize:412.0f radius:6.0f matteColor:bg cacheKey:pl.thumbURL]
             : nil;
         if (hit) {
             cell.imageView.image = hit;
         } else {
-            cell.imageView.image = [ELTheme roundedPlaceholderArtSize:46.0f radius:6.0f matteColor:bg];
+            cell.imageView.image = [ELTheme roundedPlaceholderArtSize:412.0f radius:6.0f matteColor:bg];
             if ([pl.thumbURL length] > 0) {
                 [[ELImageCache sharedCache] loadRoundedThumbnailForURL:pl.thumbURL
                                                                videoId:nil
                                                                   size:46.0f
-                                                                radius:6.0f
+                                                                radius:12.0f
                                                             matteColor:bg
                                                                 target:self
                                                                 action:@selector(onPlaylistArtLoaded:)];

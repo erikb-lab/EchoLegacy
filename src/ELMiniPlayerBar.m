@@ -77,7 +77,7 @@
     _artView.contentMode = UIViewContentModeScaleToFill;
     _artView.backgroundColor = bg;
     _artView.opaque = YES;
-    _artView.image = [ELTheme roundedPlaceholderArtSize:36.0f radius:5.0f];
+    _artView.image = [ELTheme roundedPlaceholderArtSize:36.0f radius:10.0f];
     _artView.userInteractionEnabled = NO;
     [self addSubview:_artView];
 
@@ -284,16 +284,16 @@
             _loadedArtKey = [@"placeholder" copy];
             [_loadedArtURL release];
             _loadedArtURL = nil;
-            _artView.image = [ELTheme roundedPlaceholderArtSize:36.0f radius:5.0f];
+            _artView.image = [ELTheme roundedPlaceholderArtSize:36.0f radius:10.0f];
         }
         return;
     }
     if ([_loadedArtKey isEqualToString:cacheKey]) return;
 
     /* O(1) RAM lookup for pre-rendered 36x36 rounded thumbnail first */
-    UIImage *hit = [ELTheme cachedRoundedThumbnailForSize:36.0f radius:5.0f cacheKey:cacheKey];
+    UIImage *hit = [ELTheme cachedRoundedThumbnailForSize:36.0f radius:10.0f cacheKey:cacheKey];
     if (!hit && [localKey length] > 0 && ![localKey isEqualToString:cacheKey]) {
-        hit = [ELTheme cachedRoundedThumbnailForSize:36.0f radius:5.0f cacheKey:localKey];
+        hit = [ELTheme cachedRoundedThumbnailForSize:36.0f radius:10.0f cacheKey:localKey];
     }
     if (hit) {
         [_loadedArtKey release];
@@ -311,11 +311,11 @@
     _loadedArtKey = [pendingKey copy];
     [_loadedArtURL release];
     _loadedArtURL = [url copy];
-    _artView.image = [ELTheme roundedPlaceholderArtSize:36.0f radius:5.0f];
+    _artView.image = [ELTheme roundedPlaceholderArtSize:36.0f radius:10.0f];
     [[ELImageCache sharedCache] loadRoundedThumbnailForURL:url
                                                    videoId:track.videoId
                                                       size:36.0f
-                                                    radius:5.0f
+                                                    radius:10.0f
                                                     target:self
                                                     action:@selector(onArtLoaded:)];
 }
