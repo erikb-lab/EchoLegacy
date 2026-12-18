@@ -161,6 +161,17 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
                                                        midLocation:0.52f
                                                        bottomColor:botCol
                                                             opaque:YES];
+
+    UIImageView *artFade = (UIImageView *)[self.view viewWithTag:7001];
+    if (artFade) {
+        UIColor *seam = [ELTheme darkerShadeOfColor:dominant factor:0.468f];
+        artFade.image = [ELTheme verticalGradientImageWithHeight:140.0f
+                                                        topColor:[ELTheme colorWithColor:seam alpha:0.0f]
+                                                        midColor:[ELTheme colorWithColor:seam alpha:0.80f]
+                                                     midLocation:0.55f
+                                                     bottomColor:seam
+                                                          opaque:NO];
+    }
 }
 
 - (UIButton *)newUtilityPillWithTitle:(NSString *)title icon:(UIImage *)icon action:(SEL)action {
@@ -195,6 +206,22 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
     [self.view addSubview:_backdropView];
     [self applyBackdropColor:[ELTheme dominantBackdropColorFromImage:nil] animated:NO];
 
+    /* Full-bleed album art (320x276) fading into the dominant-color backdrop (Android Echo Music style).
+       No corner masking and no shadow: zero offscreen passes, one pre-rendered gradient overlay. */
+    _artView = [[UIImageView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, 320.0f, 276.0f)];
+    _artView.contentMode = UIViewContentModeScaleAspectFill;
+    _artView.clipsToBounds = YES;
+    _artView.opaque = YES;
+    _artView.backgroundColor = [ELTheme surfaceColor];
+    _artView.image = [ELTheme placeholderArtImage];
+    [self.view addSubview:_artView];
+
+    UIImageView *artFade = [[[UIImageView alloc] initWithFrame:CGRectMake(0.0f, 136.0f, 320.0f, 140.0f)] autorelease];
+    artFade.tag = 7001;
+    artFade.userInteractionEnabled = NO;
+    [self.view addSubview:artFade];
+    [self applyBackdropColor:[ELTheme dominantBackdropColorFromImage:nil] animated:NO];
+
     /* Top bar (y=8..42): subtle Close, centered slim Source pill, clean Queue */
     UIImage *topCircleBg = [ELTheme circlePillImageWithSize:34.0f color:pillDark];
     UIImage *topCircleHi = [ELTheme circlePillImageWithSize:34.0f color:pillDarkHi];
@@ -220,21 +247,6 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
                                               bgHi:topCircleHi
                                               icon:[ELTheme iconQueueSize:18.0f color:[UIColor whiteColor]]
                                             action:@selector(onQueueTapped)];
-
-    /* Centered 212x212 Square Album Art over pre-rendered soft shadow frame (zero offscreen FBO) */
-    CGRect artFrame = CGRectMake(54.0f, 46.0f, 212.0f, 212.0f);
-    UIImageView *artShadow = [[[UIImageView alloc] initWithFrame:CGRectInset(artFrame, -12.0f, -12.0f)] autorelease];
-    artShadow.image = [ELTheme artShadowFrameImageWithSize:212.0f radius:12.0f];
-    artShadow.userInteractionEnabled = NO;
-    [self.view addSubview:artShadow];
-
-    _artView = [[UIImageView alloc] initWithFrame:artFrame];
-    _artView.contentMode = UIViewContentModeScaleAspectFill;
-    _artView.clipsToBounds = YES;
-    _artView.opaque = YES;
-    _artView.backgroundColor = [ELTheme surfaceColor];
-    _artView.image = [ELTheme placeholderArtImage];
-    [self.view addSubview:_artView];
 
 #if EL_FEATURE_LYRICS
     /* Dark-translucent synced lyrics overlay aligned over the album art area */
@@ -270,14 +282,14 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
     UIFont *titleFont = [UIFont boldSystemFontOfSize:19.0f];
     UIFont *artistFont = [UIFont systemFontOfSize:14.0f];
 #if EL_FEATURE_MARQUEE
-    [self setupMarqueeRowWithFrame:CGRectMake(20.0f, 272.0f, 216.0f, 24.0f)
+    [self setupMarqueeRowWithFrame:CGRectMake(20.0f, 282.0f, 216.0f, 24.0f)
                               font:titleFont
                              color:[UIColor whiteColor]
                       containerOut:&_titleMarqueeContainer
                           trackOut:&_titleTrackView
                           labelOut:&_titleLabel
                           cloneOut:&_titleLabelClone];
-    [self setupMarqueeRowWithFrame:CGRectMake(20.0f, 297.0f, 216.0f, 19.0f)
+    [self setupMarqueeRowWithFrame:CGRectMake(20.0f, 307.0f, 216.0f, 19.0f)
                               font:artistFont
                              color:secondaryWhite
                       containerOut:&_artistMarqueeContainer
@@ -285,13 +297,13 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
                           labelOut:&_artistLabel
                           cloneOut:&_artistLabelClone];
 #else
-    _titleLabel = [self newClearLabelWithFrame:CGRectMake(20.0f, 272.0f, 216.0f, 24.0f)
+    _titleLabel = [self newClearLabelWithFrame:CGRectMake(20.0f, 282.0f, 216.0f, 24.0f)
                                           font:titleFont
                                          color:[UIColor whiteColor]
                                          align:UITextAlignmentLeft
                                         parent:self.view];
     _titleLabel.lineBreakMode = UILineBreakModeTailTruncation;
-    _artistLabel = [self newClearLabelWithFrame:CGRectMake(20.0f, 297.0f, 216.0f, 19.0f)
+    _artistLabel = [self newClearLabelWithFrame:CGRectMake(20.0f, 307.0f, 216.0f, 19.0f)
                                            font:artistFont
                                           color:secondaryWhite
                                           align:UITextAlignmentLeft
@@ -300,7 +312,7 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
 #endif
 
 #if EL_FEATURE_LIKES
-    _likeBtn = [self newCirclePillButtonWithFrame:CGRectMake(240.0f, 276.0f, 34.0f, 34.0f)
+    _likeBtn = [self newCirclePillButtonWithFrame:CGRectMake(240.0f, 284.0f, 34.0f, 34.0f)
                                                bg:nil
                                              bgHi:nil
                                              icon:nil
@@ -308,7 +320,7 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
 #endif
 
 #if EL_NP_HAS_MORE_MENU
-    _moreBtn = [self newCirclePillButtonWithFrame:CGRectMake(276.0f, 276.0f, 34.0f, 34.0f)
+    _moreBtn = [self newCirclePillButtonWithFrame:CGRectMake(276.0f, 284.0f, 34.0f, 34.0f)
                                                bg:[ELTheme circlePillImageWithSize:34.0f color:pillLight]
                                              bgHi:[ELTheme circlePillImageWithSize:34.0f color:pillLightHi]
                                              icon:[ELTheme iconMoreSize:17.0f color:[UIColor whiteColor]]
@@ -316,7 +328,7 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
 #endif
 
     /* Sleek rounded scrubber + tabular elapsed/duration (y=324..362) */
-    _scrubber = [[UISlider alloc] initWithFrame:CGRectMake(20.0f, 324.0f, 280.0f, 24.0f)];
+    _scrubber = [[UISlider alloc] initWithFrame:CGRectMake(20.0f, 330.0f, 280.0f, 24.0f)];
     _scrubber.minimumValue = 0.0f;
     _scrubber.maximumValue = 1.0f;
     [_scrubber setMinimumTrackImage:[ELTheme sliderTrackImageWithColor:[UIColor whiteColor]] forState:UIControlStateNormal];
@@ -327,14 +339,14 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
     [_scrubber addTarget:self action:@selector(onScrubEnd) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
     [self.view addSubview:_scrubber];
 
-    _elapsedLabel = [self newClearLabelWithFrame:CGRectMake(20.0f, 348.0f, 72.0f, 15.0f)
+    _elapsedLabel = [self newClearLabelWithFrame:CGRectMake(20.0f, 352.0f, 72.0f, 15.0f)
                                             font:[UIFont systemFontOfSize:11.0f]
                                            color:secondaryWhite
                                            align:UITextAlignmentLeft
                                           parent:self.view];
     _elapsedLabel.text = @"0:00";
 
-    _durationLabel = [self newClearLabelWithFrame:CGRectMake(228.0f, 348.0f, 72.0f, 15.0f)
+    _durationLabel = [self newClearLabelWithFrame:CGRectMake(228.0f, 352.0f, 72.0f, 15.0f)
                                              font:[UIFont systemFontOfSize:11.0f]
                                             color:secondaryWhite
                                             align:UITextAlignmentRight
@@ -345,7 +357,7 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
     UIImage *dotImg = [ELTheme circlePillImageWithSize:4.0f color:[ELTheme accentColor]];
 
     _shuffleBtn = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
-    _shuffleBtn.frame = CGRectMake(18.0f, 376.0f, 40.0f, 42.0f);
+    _shuffleBtn.frame = CGRectMake(18.0f, 380.0f, 40.0f, 42.0f);
     [_shuffleBtn addTarget:self action:@selector(onShuffle) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:_shuffleBtn];
 
@@ -354,32 +366,47 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
     _shuffleDot.hidden = YES;
     [_shuffleBtn addSubview:_shuffleDot];
 
+    BOOL materialStyle = ([ELTheme playerStyle] == 0);
+    CGFloat sideIcon = materialStyle ? 26.0f : 34.0f;
+    UIImage *squareBg = [ELTheme roundedRectImageWithSize:CGSizeMake(48.0f, 48.0f) radius:16.0f fillColor:[UIColor colorWithWhite:1.0f alpha:0.16f] borderColor:nil];
+    UIImage *squareBgHi = [ELTheme roundedRectImageWithSize:CGSizeMake(48.0f, 48.0f) radius:16.0f fillColor:[UIColor colorWithWhite:1.0f alpha:0.30f] borderColor:nil];
+
     _prevBtn = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
-    _prevBtn.frame = CGRectMake(68.0f, 372.0f, 48.0f, 48.0f);
-    [_prevBtn setImage:[ELTheme iconPrevSize:28.0f color:[UIColor whiteColor]] forState:UIControlStateNormal];
+    _prevBtn.frame = CGRectMake(68.0f, 376.0f, 48.0f, 48.0f);
+    [_prevBtn setImage:[ELTheme iconPrevSize:sideIcon color:[UIColor whiteColor]] forState:UIControlStateNormal];
+    if (materialStyle) {
+        [_prevBtn setBackgroundImage:squareBg forState:UIControlStateNormal];
+        [_prevBtn setBackgroundImage:squareBgHi forState:UIControlStateHighlighted];
+    }
     [_prevBtn addTarget:self action:@selector(onPrev) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:_prevBtn];
 
     _playPauseBtn = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
-    _playPauseBtn.frame = CGRectMake(124.0f, 368.0f, 72.0f, 56.0f);
-    [_playPauseBtn setBackgroundImage:[ELTheme roundedRectImageWithSize:CGSizeMake(72.0f, 56.0f) radius:22.0f fillColor:[ELTheme accentColor] borderColor:nil] forState:UIControlStateNormal];
-    [_playPauseBtn setBackgroundImage:[ELTheme roundedRectImageWithSize:CGSizeMake(72.0f, 56.0f) radius:22.0f fillColor:[ELTheme darkerShadeOfColor:[ELTheme accentColor] factor:0.78f] borderColor:nil] forState:UIControlStateHighlighted];
+    _playPauseBtn.frame = CGRectMake(130.0f, 370.0f, 60.0f, 60.0f);
+    if (materialStyle) {
+        [_playPauseBtn setBackgroundImage:[ELTheme cookieImageWithSize:60.0f color:[ELTheme accentColor]] forState:UIControlStateNormal];
+        [_playPauseBtn setBackgroundImage:[ELTheme cookieImageWithSize:60.0f color:[ELTheme darkerShadeOfColor:[ELTheme accentColor] factor:0.78f]] forState:UIControlStateHighlighted];
+    }
     [_playPauseBtn addTarget:self action:@selector(onPlayPause) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:_playPauseBtn];
 
-    _spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
+    _spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleWhite];
     _spinner.center = _playPauseBtn.center;
     _spinner.hidesWhenStopped = YES;
     [self.view addSubview:_spinner];
 
     _nextBtn = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
-    _nextBtn.frame = CGRectMake(204.0f, 372.0f, 48.0f, 48.0f);
-    [_nextBtn setImage:[ELTheme iconNextSize:28.0f color:[UIColor whiteColor]] forState:UIControlStateNormal];
+    _nextBtn.frame = CGRectMake(204.0f, 376.0f, 48.0f, 48.0f);
+    [_nextBtn setImage:[ELTheme iconNextSize:sideIcon color:[UIColor whiteColor]] forState:UIControlStateNormal];
+    if (materialStyle) {
+        [_nextBtn setBackgroundImage:squareBg forState:UIControlStateNormal];
+        [_nextBtn setBackgroundImage:squareBgHi forState:UIControlStateHighlighted];
+    }
     [_nextBtn addTarget:self action:@selector(onNext) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:_nextBtn];
 
     _repeatBtn = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
-    _repeatBtn.frame = CGRectMake(262.0f, 376.0f, 40.0f, 42.0f);
+    _repeatBtn.frame = CGRectMake(262.0f, 380.0f, 40.0f, 42.0f);
     [_repeatBtn addTarget:self action:@selector(onRepeat) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:_repeatBtn];
 
@@ -436,7 +463,7 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
         CGFloat startX = floorf((320.0f - (btnW * (CGFloat)uCount + gap * (CGFloat)(uCount - 1))) * 0.5f);
         for (NSUInteger i = 0; i < uCount; i++) {
             UIButton *b = [utilBtns objectAtIndex:i];
-            b.frame = CGRectMake(startX + (CGFloat)i * (btnW + gap), 430.0f, btnW, 26.0f);
+            b.frame = CGRectMake(startX + (CGFloat)i * (btnW + gap), 432.0f, btnW, 26.0f);
         }
     }
 
@@ -1009,9 +1036,10 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
         if (_lastPlayIconState != iconState) {
             _lastPlayIconState = iconState;
             UIColor *darkIcon = [UIColor whiteColor];
+            CGFloat pIcon = ([ELTheme playerStyle] == 0) ? 28.0f : 42.0f;
             UIImage *icon = (iconState == 1)
-                ? [ELTheme iconPauseSize:28.0f color:darkIcon]
-                : [ELTheme iconPlaySize:28.0f color:darkIcon];
+                ? [ELTheme iconPauseSize:pIcon color:darkIcon]
+                : [ELTheme iconPlaySize:pIcon color:darkIcon];
             [_playPauseBtn setImage:icon forState:UIControlStateNormal];
         }
     }
@@ -1322,6 +1350,8 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
 #if EL_NP_HAS_MORE_MENU
 #pragma mark - More Actions (Radio Mix, Sleep Timer, Download)
 
+static NSInteger g_moreStyleIdx = -1;
+
 - (void)onMoreTapped {
     ELTrack *track = [[ELAudioEngine sharedEngine] currentTrack];
     if (!track) return;
@@ -1368,6 +1398,7 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
     NSString *dlTitle = downloaded ? @"Remove Offline Download" : @"Download for Offline";
     _moreDownloadIdx = [sheet addButtonWithTitle:dlTitle];
 #endif
+    g_moreStyleIdx = [sheet addButtonWithTitle:([ELTheme playerStyle] == 0 ? @"Player Style: Material (switch to Apple)" : @"Player Style: Apple (switch to Material)")];
     sheet.cancelButtonIndex = [sheet addButtonWithTitle:@"Cancel"];
     sheet.actionSheetStyle = UIActionSheetStyleBlackTranslucent;
     sheet.tag = 1;
@@ -1414,6 +1445,11 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
     if (actionSheet.tag == 1) {
         ELTrack *track = [[ELAudioEngine sharedEngine] currentTrack];
         if (!track) return;
+        if (buttonIndex == g_moreStyleIdx) {
+            [ELTheme setPlayerStyle:([ELTheme playerStyle] == 0 ? 1 : 0)];
+            [[ELAudioEngine sharedEngine] postToast:@"Player style changed - close and reopen the player"];
+            return;
+        }
 #if EL_FEATURE_RADIO_MIX
         if (buttonIndex == _moreRadioIdx) {
             [[ELAudioEngine sharedEngine] postToast:@"Starting Radio Mix..."];

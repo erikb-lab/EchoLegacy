@@ -37,26 +37,18 @@
     self = [super initWithFrame:frame];
     if (!self) return nil;
 
-    UIColor *bg = [ELTheme surfaceColor];
-    self.backgroundColor = bg;
-    self.opaque = YES;
+    UIColor *bg = [ELTheme surfaceHighlightColor];
+    self.backgroundColor = [UIColor clearColor];
+    self.opaque = NO;
 
-    UIImageView *glassSheen = [[[UIImageView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, frame.size.width, frame.size.height)] autorelease];
-    glassSheen.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    glassSheen.image = [ELTheme verticalGradientImageWithHeight:frame.size.height
-                                                       topColor:[UIColor colorWithWhite:1.0f alpha:0.09f]
-                                                       midColor:[UIColor colorWithWhite:1.0f alpha:0.02f]
-                                                    midLocation:0.45f
-                                                    bottomColor:[UIColor colorWithWhite:0.0f alpha:0.14f]
-                                                         opaque:NO];
-    glassSheen.userInteractionEnabled = NO;
-    [self addSubview:glassSheen];
+    /* Floating tonal pill (Android Echo Music style): pre-rendered, stretchable horizontally */
+    UIImageView *pillBg = [[[UIImageView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, frame.size.width, frame.size.height)] autorelease];
+    pillBg.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    pillBg.image = [ELTheme stretchablePillImageWithHeight:frame.size.height color:bg];
+    pillBg.userInteractionEnabled = NO;
+    [self addSubview:pillBg];
 
-    UIView *topLine = [[[UIView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, frame.size.width, 1.0f)] autorelease];
-    topLine.backgroundColor = [UIColor colorWithWhite:1.0f alpha:0.18f];
-    [self addSubview:topLine];
-
-    _progressFill = [[UIView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, 0.0f, 2.0f)];
+    _progressFill = [[UIView alloc] initWithFrame:CGRectMake(24.0f, frame.size.height - 3.0f, 0.0f, 2.0f)];
     _progressFill.backgroundColor = [ELTheme accentColor];
     _progressFill.opaque = YES;
     [self addSubview:_progressFill];
@@ -77,7 +69,7 @@
     _artView.contentMode = UIViewContentModeScaleToFill;
     _artView.backgroundColor = bg;
     _artView.opaque = YES;
-    _artView.image = [ELTheme roundedPlaceholderArtSize:36.0f radius:10.0f];
+    _artView.image = [ELTheme roundedPlaceholderArtSize:36.0f radius:18.0f];
     _artView.userInteractionEnabled = NO;
     [self addSubview:_artView];
 
@@ -248,9 +240,9 @@
     CGFloat frac = (dur > 0.0) ? (CGFloat)(cur / dur) : 0.0f;
     if (frac < 0.0f) frac = 0.0f;
     if (frac > 1.0f) frac = 1.0f;
-    CGFloat targetW = floorf(self.frame.size.width * frac);
+    CGFloat targetW = floorf((self.frame.size.width - 48.0f) * frac);
     if (_progressFill.frame.size.width != targetW) {
-        _progressFill.frame = CGRectMake(0.0f, 0.0f, targetW, 2.0f);
+        _progressFill.frame = CGRectMake(24.0f, self.frame.size.height - 3.0f, targetW, 2.0f);
     }
 }
 
@@ -284,16 +276,16 @@
             _loadedArtKey = [@"placeholder" copy];
             [_loadedArtURL release];
             _loadedArtURL = nil;
-            _artView.image = [ELTheme roundedPlaceholderArtSize:36.0f radius:10.0f];
+            _artView.image = [ELTheme roundedPlaceholderArtSize:36.0f radius:18.0f];
         }
         return;
     }
     if ([_loadedArtKey isEqualToString:cacheKey]) return;
 
     /* O(1) RAM lookup for pre-rendered 36x36 rounded thumbnail first */
-    UIImage *hit = [ELTheme cachedRoundedThumbnailForSize:36.0f radius:10.0f cacheKey:cacheKey];
+    UIImage *hit = [ELTheme cachedRoundedThumbnailForSize:36.0f radius:18.0f cacheKey:cacheKey];
     if (!hit && [localKey length] > 0 && ![localKey isEqualToString:cacheKey]) {
-        hit = [ELTheme cachedRoundedThumbnailForSize:36.0f radius:10.0f cacheKey:localKey];
+        hit = [ELTheme cachedRoundedThumbnailForSize:36.0f radius:18.0f cacheKey:localKey];
     }
     if (hit) {
         [_loadedArtKey release];
@@ -311,11 +303,11 @@
     _loadedArtKey = [pendingKey copy];
     [_loadedArtURL release];
     _loadedArtURL = [url copy];
-    _artView.image = [ELTheme roundedPlaceholderArtSize:36.0f radius:10.0f];
+    _artView.image = [ELTheme roundedPlaceholderArtSize:36.0f radius:18.0f];
     [[ELImageCache sharedCache] loadRoundedThumbnailForURL:url
                                                    videoId:track.videoId
                                                       size:36.0f
-                                                    radius:10.0f
+                                                    radius:18.0f
                                                     target:self
                                                     action:@selector(onArtLoaded:)];
 }

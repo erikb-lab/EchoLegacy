@@ -153,7 +153,7 @@
     CGFloat tabBarH = 49.0f;
     CGFloat miniH = 52.0f;
     CGRect tbBounds = _tabBarController.view.bounds;
-    _miniPlayerBar = [[ELMiniPlayerBar alloc] initWithFrame:CGRectMake(0.0f, tbBounds.size.height - tabBarH - miniH, tbBounds.size.width, miniH)];
+    _miniPlayerBar = [[ELMiniPlayerBar alloc] initWithFrame:CGRectMake(8.0f, tbBounds.size.height - tabBarH - miniH - 2.0f, tbBounds.size.width - 16.0f, miniH)];
     _miniPlayerBar.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin;
     _miniPlayerBar.delegate = self;
     [_tabBarController.view addSubview:_miniPlayerBar];

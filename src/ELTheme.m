@@ -331,6 +331,39 @@ static UIColor *el_backdrop_color_from_rgb(float r, float g, float b) {
     return el_static_color(&c, 0.640f, 0.600f, 0.650f, 1.0f);
 }
 
++ (NSInteger)playerStyle {
+    return [[NSUserDefaults standardUserDefaults] integerForKey:@"el_player_style"] == 1 ? 1 : 0;
+}
+
++ (void)setPlayerStyle:(NSInteger)style {
+    [[NSUserDefaults standardUserDefaults] setInteger:(style == 1 ? 1 : 0) forKey:@"el_player_style"];
+}
+
+/* Scalloped "cookie" shape (Material 3 Expressive play button), pre-rendered once and cached. */
++ (UIImage *)cookieImageWithSize:(CGFloat)size color:(UIColor *)color {
+    NSString *k = el_icon_key(@"cookie", size, color);
+    CGContextRef ctx = NULL;
+    UIImage *c = el_begin_icon(k, CGSizeMake(size, size), &ctx);
+    if (c) return c;
+    CGFloat cx = size * 0.5f;
+    CGFloat base = size * 0.455f;
+    CGFloat amp = size * 0.040f;
+    const int steps = 96;
+    [color setFill];
+    CGContextBeginPath(ctx);
+    for (int i = 0; i <= steps; i++) {
+        CGFloat t = ((CGFloat)i / (CGFloat)steps) * 6.2831853f;
+        CGFloat r = base + amp * cosf(8.0f * t);
+        CGFloat x = cx + r * cosf(t);
+        CGFloat y = cx + r * sinf(t);
+        if (i == 0) CGContextMoveToPoint(ctx, x, y);
+        else CGContextAddLineToPoint(ctx, x, y);
+    }
+    CGContextClosePath(ctx);
+    CGContextFillPath(ctx);
+    return el_end_icon(k);
+}
+
 + (UIColor *)successColor {
     static UIColor *c = nil;
     return el_static_color(&c, 0.204f, 0.827f, 0.600f, 1.0f);

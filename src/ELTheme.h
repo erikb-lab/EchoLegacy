@@ -12,6 +12,11 @@
 + (UIColor *)textSecondaryColor;
 + (UIColor *)successColor;
 
+/* Player style option: 0 = Material (cookie play button, tonal squares), 1 = Apple (flat glyphs) */
++ (NSInteger)playerStyle;
++ (void)setPlayerStyle:(NSInteger)style;
++ (UIImage *)cookieImageWithSize:(CGFloat)size color:(UIColor *)color;
+
 /* Dynamic album-art dominant backdrop sampling & color shading (iOS 4.1 CG-only, <1ms) */
 + (UIColor *)dominantBackdropColorFromImage:(UIImage *)image;
 + (UIColor *)dominantBackdropColorFromImage:(UIImage *)image cacheKey:(NSString *)cacheKey;
