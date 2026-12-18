@@ -68,8 +68,6 @@ static const CGFloat kDockProgressWidth = 272.0f;
 - (void)viewDidLoad {
     [super viewDidLoad];
 
-    UIColor *pillBg = [UIColor colorWithWhite:1.0f alpha:0.16f];
-    UIColor *pillHi = [UIColor colorWithWhite:1.0f alpha:0.28f];
     UIColor *secondaryWhite = [UIColor colorWithWhite:1.0f alpha:0.70f];
 
     _backdropView = [[UIImageView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, 320.0f, 460.0f)];

@@ -41,7 +41,9 @@
 
 @end
 
-@interface ELPlaceholderTabVC : UIViewController
+@interface ELPlaceholderTabVC : UIViewController {
+    NSInteger tabIndexTag;
+}
 @property (nonatomic, assign) NSInteger tabIndexTag;
 @end
 
