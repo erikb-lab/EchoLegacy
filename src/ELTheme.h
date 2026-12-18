@@ -13,6 +13,9 @@
 + (UIColor *)successColor;
 
 /* Player style option: 0 = Material (cookie play button, tonal squares), 1 = Apple (flat glyphs) */
++ (UIColor *)tonalColor;
++ (UIColor *)tonalHighlightColor;
++ (UIImage *)waveImageWithWidth:(CGFloat)w height:(CGFloat)h color:(UIColor *)color;
 + (NSInteger)playerStyle;
 + (void)setPlayerStyle:(NSInteger)style;
 + (UIImage *)cookieImageWithSize:(CGFloat)size color:(UIColor *)color;

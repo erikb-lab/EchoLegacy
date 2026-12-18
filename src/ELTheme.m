@@ -331,6 +331,34 @@ static UIColor *el_backdrop_color_from_rgb(float r, float g, float b) {
     return el_static_color(&c, 0.640f, 0.600f, 0.650f, 1.0f);
 }
 
++ (UIColor *)tonalColor {
+    static UIColor *c = nil;
+    return el_static_color(&c, 0.205f, 0.108f, 0.143f, 1.0f);
+}
+
++ (UIColor *)tonalHighlightColor {
+    static UIColor *c = nil;
+    return el_static_color(&c, 0.290f, 0.150f, 0.200f, 1.0f);
+}
+
+/* Static wavy line (Material 3 Expressive wavy progress), pre-rendered once; clipped by width at runtime. */
++ (UIImage *)waveImageWithWidth:(CGFloat)w height:(CGFloat)h color:(UIColor *)color {
+    NSString *k = [NSString stringWithFormat:@"wave_%d_%d_%@", (int)(w + 0.5f), (int)(h + 0.5f), el_color_hex(color)];
+    CGContextRef ctx = NULL;
+    UIImage *c = el_begin_icon(k, CGSizeMake(w, h), &ctx);
+    if (c) return c;
+    el_set_stroke(ctx, color, 4.0f, YES);
+    CGFloat mid = h * 0.5f;
+    CGContextBeginPath(ctx);
+    for (CGFloat x = 2.0f; x <= w - 2.0f; x += 1.0f) {
+        CGFloat y = mid + 3.0f * sinf((x / 18.0f) * 6.2831853f);
+        if (x == 2.0f) CGContextMoveToPoint(ctx, x, y);
+        else CGContextAddLineToPoint(ctx, x, y);
+    }
+    CGContextStrokePath(ctx);
+    return el_end_icon(k);
+}
+
 + (NSInteger)playerStyle {
     return [[NSUserDefaults standardUserDefaults] integerForKey:@"el_player_style"] == 1 ? 1 : 0;
 }

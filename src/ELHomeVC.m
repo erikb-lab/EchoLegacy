@@ -1,6 +1,8 @@
 #import "ELHomeVC.h"
 #import "ELAudioEngine.h"
 #import "ELFeatures.h"
+#import "ELImageCache.h"
+#import "ELTrack.h"
 #if EL_FEATURE_DOWNLOADS
 #import "ELDownloadManager.h"
 #endif
@@ -45,12 +47,13 @@
     [_moodButtons release];
     [_moods release];
     [_tracks release];
+    [_heroArt release]; _heroArt = nil;
     [super dealloc];
 }
 
 - (void)updateMoodChips {
     UIImage *selBg = [ELTheme stretchablePillImageWithHeight:30.0f color:[ELTheme accentColor]];
-    UIImage *unselBg = [ELTheme stretchablePillImageWithHeight:30.0f color:[ELTheme surfaceHighlightColor]];
+    UIImage *unselBg = [ELTheme stretchablePillImageWithHeight:30.0f color:[ELTheme tonalColor]];
     for (NSUInteger i = 0; i < [_moodButtons count]; i++) {
         UIButton *btn = [_moodButtons objectAtIndex:i];
         BOOL active = ((NSInteger)i == _selectedMoodIndex);
@@ -217,6 +220,89 @@
     [pool release];
 }
 
+- (void)onHeroTapped {
+    if ([_tracks count] > 0) {
+        [[ELAudioEngine sharedEngine] playTracks:_tracks startingAtIndex:0];
+    }
+}
+
+- (void)onHeroArtLoaded:(NSDictionary *)info {
+    UIImage *img = [info objectForKey:@"image"];
+    if (img && _heroArt) _heroArt.image = img;
+}
+
+/* Material 3 Expressive "featured" card (Android Echo Music hero): tonal container, rounded art, cookie play badge. */
+- (UIView *)buildHeroHeaderForTrack:(ELTrack *)t {
+    UIColor *tonal = [ELTheme tonalColor];
+    UIView *wrap = [[[UIView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, 320.0f, 162.0f)] autorelease];
+    wrap.backgroundColor = [ELTheme backgroundColor];
+    wrap.opaque = YES;
+
+    UIButton *card = [UIButton buttonWithType:UIButtonTypeCustom];
+    card.frame = CGRectMake(12.0f, 8.0f, 296.0f, 146.0f);
+    [card setBackgroundImage:[ELTheme roundedRectImageWithSize:card.frame.size radius:28.0f fillColor:tonal borderColor:nil] forState:UIControlStateNormal];
+    [card setBackgroundImage:[ELTheme roundedRectImageWithSize:card.frame.size radius:28.0f fillColor:[ELTheme tonalHighlightColor] borderColor:nil] forState:UIControlStateHighlighted];
+    [card addTarget:self action:@selector(onHeroTapped) forControlEvents:UIControlEventTouchUpInside];
+    [wrap addSubview:card];
+
+    [_heroArt release];
+    _heroArt = [[UIImageView alloc] initWithFrame:CGRectMake(12.0f, 12.0f, 122.0f, 122.0f)];
+    _heroArt.backgroundColor = tonal;
+    _heroArt.opaque = YES;
+    _heroArt.userInteractionEnabled = NO;
+    NSString *url = ([t.artURL length] > 0) ? t.artURL : t.thumbURL;
+    UIImage *hit = ([url length] > 0) ? [ELTheme cachedRoundedThumbnailForSize:122.0f radius:22.0f matteColor:tonal cacheKey:url] : nil;
+    _heroArt.image = hit ? hit : [ELTheme roundedPlaceholderArtSize:122.0f radius:22.0f matteColor:tonal];
+    [card addSubview:_heroArt];
+    if (!hit && [url length] > 0) {
+        [[ELImageCache sharedCache] loadRoundedThumbnailForURL:url
+                                                       videoId:nil
+                                                          size:122.0f
+                                                        radius:22.0f
+                                                    matteColor:tonal
+                                                        target:self
+                                                        action:@selector(onHeroArtLoaded:)];
+    }
+
+    UILabel *kicker = [[[UILabel alloc] initWithFrame:CGRectMake(146.0f, 14.0f, 138.0f, 14.0f)] autorelease];
+    kicker.backgroundColor = tonal; kicker.opaque = YES;
+    kicker.font = [UIFont boldSystemFontOfSize:10.0f];
+    kicker.textColor = [ELTheme accentColor];
+    kicker.text = @"FEATURED";
+    kicker.userInteractionEnabled = NO;
+    [card addSubview:kicker];
+
+    UILabel *title = [[[UILabel alloc] initWithFrame:CGRectMake(146.0f, 30.0f, 142.0f, 40.0f)] autorelease];
+    title.backgroundColor = tonal; title.opaque = YES;
+    title.font = [UIFont boldSystemFontOfSize:16.0f];
+    title.textColor = [ELTheme textPrimaryColor];
+    title.numberOfLines = 2;
+    title.lineBreakMode = UILineBreakModeTailTruncation;
+    title.text = t.title;
+    title.userInteractionEnabled = NO;
+    [card addSubview:title];
+
+    UILabel *artist = [[[UILabel alloc] initWithFrame:CGRectMake(146.0f, 74.0f, 142.0f, 16.0f)] autorelease];
+    artist.backgroundColor = tonal; artist.opaque = YES;
+    artist.font = [UIFont systemFontOfSize:12.0f];
+    artist.textColor = [ELTheme textSecondaryColor];
+    artist.lineBreakMode = UILineBreakModeTailTruncation;
+    artist.text = t.artist;
+    artist.userInteractionEnabled = NO;
+    [card addSubview:artist];
+
+    UIImageView *badge = [[[UIImageView alloc] initWithFrame:CGRectMake(236.0f, 92.0f, 48.0f, 48.0f)] autorelease];
+    badge.image = [ELTheme cookieImageWithSize:48.0f color:[ELTheme accentColor]];
+    badge.userInteractionEnabled = NO;
+    [card addSubview:badge];
+    UIImageView *glyph = [[[UIImageView alloc] initWithFrame:CGRectMake(236.0f, 92.0f, 48.0f, 48.0f)] autorelease];
+    glyph.image = [ELTheme iconPlaySize:22.0f color:[UIColor whiteColor]];
+    glyph.contentMode = UIViewContentModeCenter;
+    glyph.userInteractionEnabled = NO;
+    [card addSubview:glyph];
+    return wrap;
+}
+
 - (void)onMoodLoaded:(NSDictionary *)res {
     if ([[res objectForKey:@"token"] integerValue] != _loadToken) return;
     [_spinner stopAnimating];
@@ -226,8 +312,10 @@
     if (tracks && [tracks count] > 0) {
         _tracks = [tracks retain];
         _emptyLabel.hidden = YES;
+        _tableView.tableHeaderView = [self buildHeroHeaderForTrack:[_tracks objectAtIndex:0]];
     } else {
         _tracks = [[NSArray alloc] init];
+        _tableView.tableHeaderView = nil;
         _emptyLabel.text = err ? err : @"No quick picks available.\nTap Refresh to try again.";
         _emptyLabel.hidden = NO;
     }
@@ -269,8 +357,8 @@
 
         UIButton *playAllBtn = [UIButton buttonWithType:UIButtonTypeCustom];
         playAllBtn.frame = CGRectMake(240.0f, 5.0f, 68.0f, 26.0f);
-        [playAllBtn setBackgroundImage:[ELTheme stretchablePillImageWithHeight:26.0f color:[ELTheme surfaceColor]] forState:UIControlStateNormal];
-        [playAllBtn setBackgroundImage:[ELTheme stretchablePillImageWithHeight:26.0f color:[ELTheme surfaceHighlightColor]] forState:UIControlStateHighlighted];
+        [playAllBtn setBackgroundImage:[ELTheme stretchablePillImageWithHeight:26.0f color:[ELTheme tonalColor]] forState:UIControlStateNormal];
+        [playAllBtn setBackgroundImage:[ELTheme stretchablePillImageWithHeight:26.0f color:[ELTheme tonalHighlightColor]] forState:UIControlStateHighlighted];
         playAllBtn.titleLabel.font = [UIFont boldSystemFontOfSize:11.0f];
         [playAllBtn setTitle:@"Play all" forState:UIControlStateNormal];
         [playAllBtn setTitleColor:[ELTheme textPrimaryColor] forState:UIControlStateNormal];

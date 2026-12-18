@@ -189,6 +189,18 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
     return btn;
 }
 
+/* Keeps the clipped wavy progress fill in step with the (invisible-track) scrubber thumb. */
+- (void)syncWave {
+    UIView *host = [self.view viewWithTag:7101];
+    if (!host || !_scrubber) return;
+    CGFloat w = 7.0f + _scrubber.value * (_scrubber.bounds.size.width - 14.0f);
+    CGRect fr = host.frame;
+    if (fabsf((float)(fr.size.width - w)) >= 0.5f) {
+        fr.size.width = w;
+        host.frame = fr;
+    }
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
 
@@ -338,6 +350,26 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
     [_scrubber addTarget:self action:@selector(onScrubChanged) forControlEvents:UIControlEventValueChanged];
     [_scrubber addTarget:self action:@selector(onScrubEnd) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
     [self.view addSubview:_scrubber];
+
+    if ([ELTheme playerStyle] == 0) {
+        /* Material style: static wavy "played" segment + flat remaining track (no animation: zero idle CPU/battery) */
+        [_scrubber setMinimumTrackImage:[ELTheme sliderTrackImageWithColor:[UIColor clearColor]] forState:UIControlStateNormal];
+        [_scrubber setMaximumTrackImage:[ELTheme sliderTrackImageWithColor:[UIColor clearColor]] forState:UIControlStateNormal];
+        CGRect sf = _scrubber.frame;
+        UIImageView *flat = [[[UIImageView alloc] initWithFrame:CGRectMake(sf.origin.x + 7.0f, sf.origin.y + 9.0f, sf.size.width - 14.0f, 5.0f)] autorelease];
+        flat.image = [ELTheme sliderTrackImageWithColor:[UIColor colorWithWhite:1.0f alpha:0.26f]];
+        flat.userInteractionEnabled = NO;
+        [self.view insertSubview:flat belowSubview:_scrubber];
+        UIView *waveHost = [[[UIView alloc] initWithFrame:CGRectMake(sf.origin.x, sf.origin.y, 7.0f, sf.size.height)] autorelease];
+        waveHost.tag = 7101;
+        waveHost.clipsToBounds = YES;
+        waveHost.userInteractionEnabled = NO;
+        UIImageView *waveImg = [[[UIImageView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, sf.size.width, sf.size.height)] autorelease];
+        waveImg.image = [ELTheme waveImageWithWidth:sf.size.width height:sf.size.height color:[UIColor whiteColor]];
+        [waveHost addSubview:waveImg];
+        [self.view insertSubview:waveHost belowSubview:_scrubber];
+        [self syncWave];
+    }
 
     _elapsedLabel = [self newClearLabelWithFrame:CGRectMake(20.0f, 352.0f, 72.0f, 15.0f)
                                             font:[UIFont systemFontOfSize:11.0f]
@@ -602,6 +634,7 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
 - (void)onScrubChanged {
     double dur = [[ELAudioEngine sharedEngine] duration];
     _elapsedLabel.text = [ELTrack formatSeconds:_scrubber.value * dur];
+    [self syncWave];
 }
 - (void)onScrubEnd {
     _isScrubbing = NO;
@@ -795,6 +828,7 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
         if (targetVal > 1.0f) targetVal = 1.0f;
         if (fabsf(_scrubber.value - targetVal) >= 0.002f) {
             _scrubber.value = targetVal;
+            [self syncWave];
         }
     }
 #if EL_FEATURE_LYRICS

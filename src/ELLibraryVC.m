@@ -72,26 +72,26 @@
     btn.backgroundColor = [UIColor clearColor];
 
     UIImage *bgNorm = [ELTheme roundedRectImageWithSize:frame.size
-                                                 radius:10.0f
-                                              fillColor:[ELTheme surfaceColor]
-                                            borderColor:[ELTheme separatorColor]];
+                                                 radius:28.0f
+                                              fillColor:[ELTheme tonalColor]
+                                            borderColor:nil];
     UIImage *bgHi = [ELTheme roundedRectImageWithSize:frame.size
-                                               radius:10.0f
-                                            fillColor:[ELTheme surfaceHighlightColor]
-                                          borderColor:[ELTheme separatorColor]];
+                                               radius:28.0f
+                                            fillColor:[ELTheme tonalHighlightColor]
+                                          borderColor:nil];
     [btn setBackgroundImage:bgNorm forState:UIControlStateNormal];
     [btn setBackgroundImage:bgHi forState:UIControlStateHighlighted];
     [btn addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
 
-    UIImageView *iv = [[[UIImageView alloc] initWithFrame:CGRectMake(12.0f, 17.0f, 22.0f, 22.0f)] autorelease];
+    UIImageView *iv = [[[UIImageView alloc] initWithFrame:CGRectMake(16.0f, 17.0f, 22.0f, 22.0f)] autorelease];
     iv.image = icon;
     iv.contentMode = UIViewContentModeCenter;
     iv.userInteractionEnabled = NO;
     [btn addSubview:iv];
     if (outIconView) *outIconView = [iv retain];
 
-    UILabel *tLbl = [[[UILabel alloc] initWithFrame:CGRectMake(42.0f, 10.0f, frame.size.width - 50.0f, 18.0f)] autorelease];
-    tLbl.backgroundColor = [ELTheme surfaceColor];
+    UILabel *tLbl = [[[UILabel alloc] initWithFrame:CGRectMake(46.0f, 10.0f, frame.size.width - 60.0f, 18.0f)] autorelease];
+    tLbl.backgroundColor = [ELTheme tonalColor];
     tLbl.opaque = YES;
     tLbl.font = [UIFont boldSystemFontOfSize:14.0f];
     tLbl.textColor = [ELTheme textPrimaryColor];
@@ -101,8 +101,8 @@
     [btn addSubview:tLbl];
     if (outTitle) *outTitle = [tLbl retain];
 
-    UILabel *sLbl = [[[UILabel alloc] initWithFrame:CGRectMake(42.0f, 29.0f, frame.size.width - 50.0f, 16.0f)] autorelease];
-    sLbl.backgroundColor = [ELTheme surfaceColor];
+    UILabel *sLbl = [[[UILabel alloc] initWithFrame:CGRectMake(46.0f, 29.0f, frame.size.width - 60.0f, 16.0f)] autorelease];
+    sLbl.backgroundColor = [ELTheme tonalColor];
     sLbl.opaque = YES;
     sLbl.font = [UIFont systemFontOfSize:11.0f];
     sLbl.textColor = [ELTheme textSecondaryColor];
@@ -117,7 +117,7 @@
 
 - (void)updateFilterChips {
     UIImage *selBg = [ELTheme stretchablePillImageWithHeight:28.0f color:[ELTheme accentColor]];
-    UIImage *unselBg = [ELTheme stretchablePillImageWithHeight:28.0f color:[ELTheme surfaceColor]];
+    UIImage *unselBg = [ELTheme stretchablePillImageWithHeight:28.0f color:[ELTheme tonalColor]];
     for (NSUInteger i = 0; i < [_filterButtons count]; i++) {
         UIButton *btn = [_filterButtons objectAtIndex:i];
         BOOL active = ((NSInteger)i == _filterMode);
@@ -549,12 +549,12 @@
         cell.textLabel.text = pl.title;
         cell.detailTextLabel.text = ([pl.subtitle length] > 0) ? pl.subtitle : @"YouTube Music Playlist";
         UIImage *hit = ([pl.thumbURL length] > 0)
-            ? [ELTheme cachedRoundedThumbnailForSize:412.0f radius:6.0f matteColor:bg cacheKey:pl.thumbURL]
+            ? [ELTheme cachedRoundedThumbnailForSize:46.0f radius:12.0f matteColor:bg cacheKey:pl.thumbURL]
             : nil;
         if (hit) {
             cell.imageView.image = hit;
         } else {
-            cell.imageView.image = [ELTheme roundedPlaceholderArtSize:412.0f radius:6.0f matteColor:bg];
+            cell.imageView.image = [ELTheme roundedPlaceholderArtSize:46.0f radius:12.0f matteColor:bg];
             if ([pl.thumbURL length] > 0) {
                 [[ELImageCache sharedCache] loadRoundedThumbnailForURL:pl.thumbURL
                                                                videoId:nil
