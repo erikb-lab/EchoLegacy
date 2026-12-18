@@ -303,7 +303,7 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
     _lyricsTable.separatorStyle = UITableViewCellSeparatorStyleNone;
     _lyricsTable.showsVerticalScrollIndicator = NO;
     _lyricsTable.rowHeight = 50.0f;
-    _lyricsTable.contentInset = UIEdgeInsetsMake(90.0f, 0.0f, 90.0f, 0.0f);
+    _lyricsTable.contentInset = UIEdgeInsetsMake(115.0f, 0.0f, 115.0f, 0.0f);
     _lyricsTable.dataSource = self;
     _lyricsTable.delegate = self;
     [_lyricsContainer addSubview:_lyricsTable];
@@ -1390,7 +1390,10 @@ static NSString *const kELMarqueeAnimKey = @"elMarqueeScroll";
     }
     if (shouldScroll && _activeLyricIndex >= 0 && _activeLyricIndex < count) {
         NSIndexPath *ip = [NSIndexPath indexPathForRow:_activeLyricIndex inSection:0];
-        [_lyricsTable scrollToRowAtIndexPath:ip atScrollPosition:UITableViewScrollPositionMiddle animated:YES];
+        /* Exact centering: row midpoint -> vertical middle of the lyrics panel (insets = half the panel height) */
+        CGRect rr = [_lyricsTable rectForRowAtIndexPath:ip];
+        CGFloat target = CGRectGetMidY(rr) - _lyricsTable.bounds.size.height * 0.5f;
+        [_lyricsTable setContentOffset:CGPointMake(0.0f, target) animated:YES];
     }
 }
 
