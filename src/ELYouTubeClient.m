@@ -1,4 +1,5 @@
 #import "ELYouTubeClient.h"
+#import "el_perf.h"
 #import "ELAuthManager.h"
 #import "ELHTTPClient.h"
 #import "ELJSON.h"
@@ -1027,6 +1028,7 @@ static NSString *el_yt_url_encode(NSString *s) {
         [headers setObject:vd forKey:@"X-Goog-Visitor-Id"];
     }
 
+    double perfRes0 = el_perf_now_ms();
     ELHTTPResponse *resp = [[ELHTTPClient sharedClient] postURL:@"https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
                                                         headers:headers
                                                            body:[ELJSON dataWithObject:body]];
@@ -1034,7 +1036,9 @@ static NSString *el_yt_url_encode(NSString *s) {
         if (outError) *outError = resp.errorMessage;
         return nil;
     }
+    double perfPost = el_perf_now_ms() - perfRes0;
     NSDictionary *json = [ELJSON youtubeObjectWithData:resp.body];
+    el_perf_log("resolve post=%.0fms parse=%.0fms bytes=%lu", perfPost, el_perf_now_ms() - perfRes0 - perfPost, (unsigned long)[resp.body length]);
     if (![json isKindOfClass:[NSDictionary class]]) {
         if (outError) *outError = @"Invalid player response";
         return nil;

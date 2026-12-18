@@ -3,6 +3,7 @@
 #import "ELHTTPClient.h"
 #import "ELYouTubeClient.h"
 #import "el_fmp4_adts.h"
+#import "el_perf.h"
 #include <pthread.h>
 #include <stdio.h>
 #include <unistd.h>
@@ -27,6 +28,7 @@ NSString *const ELPlayerToastNotification = @"ELPlayerToastNotification";
 #define EL_PRENEXT_CHUNK_BYTES  262144ULL
 #define EL_PRENEXT_MAX_AGE_SEC  1800.0
 
+static double g_perf_play_t0 = 0.0;
 static pthread_mutex_t g_prenext_lock = PTHREAD_MUTEX_INITIALIZER;
 
 typedef struct {
@@ -93,6 +95,7 @@ static void el_aq_enqueue_fill(el_stream_session_t *s) {
             if (!s->aqPaused) {
                 AudioQueueStart(s->aq, NULL);
             }
+            el_perf_log("play first_audio=%.0fms since stream thread start", el_perf_now_ms() - g_perf_play_t0);
             s->aqStarted = YES;
             [s->engine performSelectorOnMainThread:@selector(streamDidStartPlayingToken:)
                                         withObject:[NSNumber numberWithInteger:s->token]
@@ -1532,6 +1535,7 @@ static NSArray *el_shuffled_array_keeping_first(NSArray *items, ELTrack *firstTr
 - (void)streamThreadMain:(NSDictionary *)args {
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
     [NSThread setThreadPriority:0.65];
+    g_perf_play_t0 = el_perf_now_ms();
     ELTrack *track = [args objectForKey:@"track"];
     NSInteger myToken = [[args objectForKey:@"token"] integerValue];
     ELStreamInfo *preStreamInfo = [args objectForKey:@"preStreamInfo"];

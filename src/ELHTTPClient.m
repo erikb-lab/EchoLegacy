@@ -1,4 +1,5 @@
 #import "ELHTTPClient.h"
+#import "el_perf.h"
 
 #include <arpa/inet.h>
 #include <ctype.h>
@@ -1079,7 +1080,9 @@ static int el_conn_open(el_conn_t *c, const char *host, const char *port, int is
         mbedtls_net_init(&c->net);
         mbedtls_ssl_init(&c->ssl);
 
+        double perfT0 = el_perf_now_ms();
         int tcp_fd = el_connect_validated_tcp(host, port, errOut);
+        double perfTcpMs = el_perf_now_ms() - perfT0;
         if (tcp_fd < 0) {
             el_conn_close(c);
             return -1;
@@ -1107,11 +1110,13 @@ static int el_conn_open(el_conn_t *c, const char *host, const char *port, int is
 
         mbedtls_ssl_set_bio(&c->ssl, &c->net, mbedtls_net_send, mbedtls_net_recv, NULL);
 
+        double perfHs0 = el_perf_now_ms();
         while ((ret = mbedtls_ssl_handshake(&c->ssl)) != 0) {
             if (ret != MBEDTLS_ERR_SSL_WANT_READ && ret != MBEDTLS_ERR_SSL_WANT_WRITE) {
                 break;
             }
         }
+        el_perf_log("tls host=%s tcp=%.0fms hs=%.0fms cached=%d ret=%d", host, perfTcpMs, el_perf_now_ms() - perfHs0, (int)usedCachedSession, ret);
 
         if (ret != 0) {
             uint32_t vf = mbedtls_ssl_get_verify_result(&c->ssl);
@@ -1904,6 +1909,7 @@ static BOOL el_drain_content_length_body(el_conn_t *conn,
     if (maxBytes == 0) maxBytes = EL_HTTP_DEFAULT_MAX_BODY_BYTES;
     if (maxBytes > EL_HTTP_HARD_MAX_BODY_BYTES) maxBytes = EL_HTTP_HARD_MAX_BODY_BYTES;
 
+    double perfReq0 = el_perf_now_ms();
     ELHTTPResponse *resp = [[[ELHTTPResponse alloc] init] autorelease];
     el_buf_ctx_t bctx;
     bctx.buf = [NSMutableData data];
@@ -1927,6 +1933,7 @@ static BOOL el_drain_content_length_body(el_conn_t *conn,
                                    error:&err];
     resp.statusCode = status;
     resp.headers = respHdrs;
+    el_perf_log("http %s host=%s status=%ld bytes=%lu total=%.0fms", [method UTF8String], [[[NSURL URLWithString:urlString] host] UTF8String], (long)status, (unsigned long)[bctx.buf length], el_perf_now_ms() - perfReq0);
     if (bctx.exceeded) {
         resp.errorMessage = @"HTTP response body exceeds maximum allowed size";
         return resp;

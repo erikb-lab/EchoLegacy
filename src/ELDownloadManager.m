@@ -1,4 +1,5 @@
 #import "ELDownloadManager.h"
+#import "el_perf.h"
 #import "ELFeatures.h"
 #import "ELAudioEngine.h"
 #import "ELHTTPClient.h"
@@ -810,6 +811,7 @@ static BOOL el_dl_on_http_chunk(const uint8_t *bytes, NSUInteger length, long lo
                                   nil];
             NSInteger status = 0;
             NSString *httpErr = nil;
+            double perfDl0 = el_perf_now_ms();
             BOOL ok = [[ELHTTPClient sharedClient] streamRangeChunksGETURL:stream.url
                                                                    headers:hdrs
                                                                startOffset:0
@@ -820,6 +822,10 @@ static BOOL el_dl_on_http_chunk(const uint8_t *bytes, NSUInteger length, long lo
                                                                 statusCode:&status
                                                                      error:&httpErr];
             fclose(fp);
+            {
+                double perfMs = el_perf_now_ms() - perfDl0;
+                el_perf_log("download bytes=%lld time=%.0fms rate=%.0fKB/s ok=%d prio=%.2f", dctx.receivedBytes, perfMs, perfMs > 0 ? (double)dctx.receivedBytes / perfMs * 1000.0 / 1024.0 : 0.0, (int)ok, dctx.lastPriority);
+            }
             BOOL hasAudioCfg = (el_fmp4_has_config(dctx.fmp4) != 0);
             double parsedDur = el_fmp4_total_duration(dctx.fmp4);
             if (parsedDur > 0 && track.durationSeconds <= 0) {
